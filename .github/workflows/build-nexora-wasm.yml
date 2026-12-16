@@ -2,6 +2,9 @@ name: Build NEXORA WASM
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - nexora-dev
 
 jobs:
   build-wasm:
