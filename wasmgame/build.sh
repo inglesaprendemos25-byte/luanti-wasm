@@ -19,7 +19,7 @@
 # The build runs on threads with JSPI, like paradust7's.
 #
 # The play page loads two zips from R2: the engine's files (builtin scripts,
-# client shaders, fonts, translations, textures) and the bundled games (NEXORA + Minetest Game).
+# client shaders, fonts, translations, textures) and Minetest Game.
 #
 # Needs git, cmake, make, wget, zip, python3, gettext, tcl, Node.js 24 (for
 # emsdk, which install_emsdk.sh fetches and patches).
@@ -39,7 +39,7 @@ cd "$work"
 if [ ! -d minetest-wasm ]; then
   git clone -q https://github.com/paradust7/minetest-wasm.git
   git -C minetest-wasm -c advice.detachedHead=false checkout -q "$WEBPORT_REV"
-  git -C minetest-wasm apply "$here/webport.diff"
+  # git -C minetest-wasm apply "$here/webport.diff"
 fi
 cd minetest-wasm
 # fetch_sources.sh pins Luanti (paradust7/luanti 6f532b5) and webshims
@@ -72,13 +72,9 @@ mkdir -p "$stage/base/bin" "$stage/base/cache" "$stage/games" r2/luanti
 cp -r "$inst"/builtin "$inst"/client "$inst"/fonts "$inst"/locale "$inst"/textures "$stage/base/"
 echo "This is here to ensure bin exists" > "$stage/base/bin/readme.txt"
 # No update check, and no prompts about Minetest Game or key codes on a first visit
-printf 'update_last_checked = disabled\nno_mtg_notification = true\nno_keycode_migration_warning = true\ndefault_game = nexora\n' > "$stage/base/cache/common.conf"
+printf 'update_last_checked = disabled\nno_mtg_notification = true\nno_keycode_migration_warning = true\n' > "$stage/base/cache/common.conf"
 git -C minetest_game archive --format=tar --prefix=minetest_game/ HEAD | tar -x -C "$stage/games"
 rm -rf "$stage/games/minetest_game/.github" "$stage/games/minetest_game/utils" "$stage/games/minetest_game"/.[a-z]*
-
-# Incluir el juego NEXORA desde el repositorio
-cp -r "$here/../games/nexora" "$stage/games/nexora"
-
 find "$stage" -exec touch -d 2000-01-01T00:00:00Z {} +
 z() { (cd "$1" && find . -type f | LC_ALL=C sort | sed 's|^\./||' | TZ=UTC zip -q -X -9 -@ "$2"); }
 z "$stage/base" "$stage/base.zip"
