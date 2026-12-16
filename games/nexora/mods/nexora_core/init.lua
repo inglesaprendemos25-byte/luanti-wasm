@@ -3,7 +3,7 @@
 
 minetest.register_node("nexora_core:nexora_block", {
     description = "Bloque NEXORA",
-    tiles = {"unknown_node.png"},
+    tiles = {"nexora_block.png"},
     groups = {
         cracky = 3,
         oddly_breakable_by_hand = 3
