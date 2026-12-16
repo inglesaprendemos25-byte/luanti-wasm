@@ -1,0 +1,27 @@
+name: Build NEXORA WASM
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout nexora-dev
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Run wasmgame build script
+        working-directory: wasmgame
+        run: chmod +x build.sh && ./build.sh
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-wasm-build
+          path: |
+            wasmgame/*.js
+            wasmgame/*.wasm
+            wasmgame/*.zip
+          if-no-files-found: warn
