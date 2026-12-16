@@ -39,7 +39,7 @@ cd "$work"
 if [ ! -d minetest-wasm ]; then
   git clone -q https://github.com/paradust7/minetest-wasm.git
   git -C minetest-wasm -c advice.detachedHead=false checkout -q "$WEBPORT_REV"
-  git -C minetest-wasm apply "$here/webport.diff"
+  # git -C minetest-wasm apply "$here/webport.diff"
 fi
 cd minetest-wasm
 # fetch_sources.sh pins Luanti (paradust7/luanti 6f532b5) and webshims
