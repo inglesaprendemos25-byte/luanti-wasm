@@ -1,78 +1,97 @@
--- games/nexora/mods/nexora_core/nodes.lua
+-- NEXORA CORE: bloques y vegetacion
 local modname = minetest.get_current_modname() or "nexora_core"
 
+-- Bloque base
 minetest.register_node(modname .. ":nexora_block", {
-	description = "Bloque NEXORA",
-	tiles = {"nexora_block.png"},
-	is_ground_content = true,
-	groups = {cracky = 3, oddly_breakable_by_hand = 3}
+    description = "Bloque NEXORA",
+    tiles = {"nexora_block.png"},
+    is_ground_content = true,
+    groups = {cracky = 3, oddly_breakable_by_hand = 3}
 })
 
+-- Suelo
 minetest.register_node(modname .. ":dirt", {
-	description = "Tierra NEXORA",
-	tiles = {"nexora_dirt.png"},
-	is_ground_content = true,
-	groups = {crumbly = 3, oddly_breakable_by_hand = 3}
+    description = "Tierra NEXORA",
+    tiles = {"nexora_dirt.png"},
+    is_ground_content = true,
+    groups = {crumbly = 3, oddly_breakable_by_hand = 3}
 })
 
+-- Césped con textura superior, inferior y laterales
 minetest.register_node(modname .. ":grass", {
-	description = "Cesped NEXORA",
-	tiles = {
-		"nexora_grass_top.png",
-		"nexora_dirt.png",
-		"nexora_grass_side.png",
-		"nexora_grass_side.png",
-		"nexora_grass_side.png",
-		"nexora_grass_side.png"
-	},
-	is_ground_content = true,
-	groups = {crumbly = 3, oddly_breakable_by_hand = 3},
-	drop = modname .. ":dirt"
+    description = "Cesped NEXORA",
+    tiles = {
+        "nexora_grass_top.png",
+        "nexora_dirt.png",
+        "nexora_grass_side.png",
+        "nexora_grass_side.png",
+        "nexora_grass_side.png",
+        "nexora_grass_side.png"
+    },
+    is_ground_content = true,
+    groups = {crumbly = 3, oddly_breakable_by_hand = 3},
+    drop = modname .. ":dirt"
 })
 
+-- Piedra
 minetest.register_node(modname .. ":stone", {
-	description = "Piedra NEXORA",
-	tiles = {"nexora_stone.png"},
-	is_ground_content = true,
-	groups = {cracky = 3}
+    description = "Piedra NEXORA",
+    tiles = {"nexora_stone.png"},
+    is_ground_content = true,
+    groups = {cracky = 3}
 })
 
+-- Tronco: extremos y corteza
 minetest.register_node(modname .. ":wood", {
-	description = "Madera NEXORA",
-	tiles = {
-		"nexora_wood_top.png",
-		"nexora_wood_top.png",
-		"nexora_wood_side.png",
-		"nexora_wood_side.png",
-		"nexora_wood_side.png",
-		"nexora_wood_side.png"
-	},
-	groups = {choppy = 2, oddly_breakable_by_hand = 2, tree = 1}
+    description = "Tronco NEXORA",
+    tiles = {
+        "nexora_wood_top.png",
+        "nexora_wood_top.png",
+        "nexora_wood_side.png",
+        "nexora_wood_side.png",
+        "nexora_wood_side.png",
+        "nexora_wood_side.png"
+    },
+    paramtype2 = "facedir",
+    is_ground_content = false,
+    groups = {choppy = 2, oddly_breakable_by_hand = 2, tree = 1}
 })
 
+-- Hojas. Se usa temporalmente la textura verde disponible.
 minetest.register_node(modname .. ":leaves", {
-	description = "Hojas NEXORA",
-	tiles = {"nexora_grass_top.png"},
-	paramtype = "light",
-	drawtype = "allfaces_optional",
-	walkable = true,
-	groups = {snappy = 3, leafdecay = 3, leaves = 1}
+    description = "Hojas NEXORA",
+    drawtype = "allfaces_optional",
+    tiles = {"nexora_grass_top.png"},
+    paramtype = "light",
+    is_ground_content = false,
+    waving = 1,
+    groups = {snappy = 3, leafdecay = 3, leaves = 1},
+    drop = {
+        max_items = 1,
+        items = {
+            {items = {modname .. ":leaves"}, rarity = 8},
+            {items = {}}
+        }
+    }
 })
 
+-- Arbusto decorativo
 minetest.register_node(modname .. ":bush", {
-	description = "Vegetacion NEXORA",
-	tiles = {"nexora_grass_top.png"},
-	inventory_image = "nexora_grass_top.png",
-	wield_image = "nexora_grass_top.png",
-	drawtype = "plantlike",
-	paramtype = "light",
-	walkable = false,
-	buildable_to = true,
-	selection_box = {
-		type = "fixed",
-		fixed = {-0.4, -0.5, -0.4, 0.4, 0.2, 0.4}
-	},
-	groups = {snappy = 3, flora = 1, attached_node = 1}
+    description = "Arbusto NEXORA",
+    drawtype = "plantlike",
+    tiles = {"nexora_grass_top.png"},
+    inventory_image = "nexora_grass_top.png",
+    wield_image = "nexora_grass_top.png",
+    paramtype = "light",
+    sunlight_propagates = true,
+    walkable = false,
+    buildable_to = true,
+    waving = 1,
+    selection_box = {
+        type = "fixed",
+        fixed = {-0.35, -0.5, -0.35, 0.35, 0.25, 0.35}
+    },
+    groups = {snappy = 3, flora = 1, attached_node = 1, oddly_breakable_by_hand = 3}
 })
 
-minetest.log("action", "[NEXORA] Nodos, arboles y vegetacion cargados")
+minetest.log("action", "[NEXORA] Bloques, troncos, hojas y arbustos registrados")
