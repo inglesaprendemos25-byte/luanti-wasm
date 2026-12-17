@@ -72,3 +72,32 @@ minetest.register_node("nexora_core:wood", {
 })
 
 minetest.log("action", "[NEXORA] Primeros bloques con texturas registrados")
+
+-- =================================
+-- GENERADOR INICIAL DEL TERRENO NEXORA
+-- =================================
+
+minetest.register_on_generated(function(minp, maxp, blockseed)
+	for x = minp.x, maxp.x do
+		for z = minp.z, maxp.z do
+			-- Relieve suave con césped en la superficie, tierra debajo y piedra al fondo
+			local surface_y = math.floor(
+				4 + 2 * math.sin(x * 0.05) + 2 * math.cos(z * 0.05)
+			)
+
+			for y = minp.y, maxp.y do
+				local pos = {x = x, y = y, z = z}
+
+				if y < surface_y - 3 then
+					minetest.set_node(pos, {name = "nexora_core:stone"})
+				elseif y < surface_y then
+					minetest.set_node(pos, {name = "nexora_core:dirt"})
+				elseif y == surface_y then
+					minetest.set_node(pos, {name = "nexora_core:grass"})
+				end
+			end
+		end
+	end
+end)
+
+minetest.log("action", "[NEXORA] Generador del primer terreno registrado")
