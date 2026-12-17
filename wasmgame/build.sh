@@ -51,7 +51,20 @@ fi
 # cURL y libarchive. No se deben sobreescribir con rutas duplicadas.
 rm -rf build/luanti 2>/dev/null || true
 ./build_luanti.sh
-cp build/luanti/bin/luanti.js build/luanti/bin/luanti.wasm "$here/"
+
+# La revision fijada instala luanti.js en build/luanti-install/bin,
+# no en build/luanti/bin. Localizar ambos artefactos reales para no
+# depender de una ruta interna que cambia entre configuraciones CMake.
+engine_js=$(find build -type f -name luanti.js -print -quit)
+engine_wasm=$(find build -type f -name luanti.wasm -print -quit)
+if [ -z "$engine_js" ] || [ -z "$engine_wasm" ]; then
+  echo "No se encontraron luanti.js y luanti.wasm en el directorio build." >&2
+  echo "Archivos Emscripten encontrados:" >&2
+  find build -type f \( -name '*.js' -o -name '*.wasm' \) | tail -40 >&2
+  exit 1
+fi
+cp "$engine_js" "$here/luanti.js"
+cp "$engine_wasm" "$here/luanti.wasm"
 
 # Preparar el sitio web y los paquetes que espera el lanzador Luanti-WASM.
 # El sitio se publica desde wasmgame/site y no necesita herramientas instaladas por el jugador.
@@ -99,7 +112,7 @@ cp "$work/minetest-wasm/static/index.html" "$site/index.html"
 cp "$work/minetest-wasm/static/launcher.js" "$site/engine/launcher.js"
 cp "$work/minetest-wasm/static/worker.js" "$site/engine/worker.js"
 cp "$work/minetest-wasm/static/lockworker.js" "$site/engine/lockworker.js"
-cp build/luanti/bin/luanti.js build/luanti/bin/luanti.wasm "$site/engine/"
+cp "$here/luanti.js" "$here/luanti.wasm" "$site/engine/"
 
 # Ajustar referencias de recursos y aplicar la identidad NEXORA sin modificar el motor.
 sed -i "s/%__RELEASE_UUID__%/engine/g" "$site/index.html" "$site/engine/launcher.js"
