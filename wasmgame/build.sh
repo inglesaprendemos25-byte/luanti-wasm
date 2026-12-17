@@ -124,10 +124,15 @@ html = html.replace(
     '<b style="font-size: 20pt;">Servidor experimental</b>',
     '<div class="server-section"><b style="font-size: 20pt;">Servidor experimental</b>'
 )
-html = html.replace(
-    'id="launch_server">Iniciar servidor</button>',
-    'id="launch_server">Iniciar servidor</button></div>'
+import re
+html, closing_count = re.subn(
+    r'(<button id="launch_server"[^>]*>Iniciar servidor</button>)',
+    r'\\1</div>',
+    html,
+    count=1
 )
+if closing_count != 1 or '<div class="server-section">' not in html:
+    raise SystemExit("No se pudo ocultar el bloque de servidor sin romper el HTML.")
 
 # El jugador entra al menú con NEXORA ya instalado y seleccionado para crear mundo.
 needle = "const proxy = PROXIES[proxyIndex][0];\n              wipePage();"
