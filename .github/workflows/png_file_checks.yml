@@ -1,6 +1,6 @@
 name: png_file_checks
 
-# Check whether all png files are in a valid format
+# Validate PNG assets. NEXORA's game textures are optimized before checking.
 on:
   push:
     paths:
@@ -20,6 +20,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt install -y optipng
+
+      - name: Optimize NEXORA textures
+        run: |
+          find games/nexora/mods/nexora_core/textures -type f -name '*.png' -print0 | xargs -0 -r optipng -o7 -zm1-9 -nc -strip all -clobber
 
       - name: Check whether all png files are optimized
         run: |

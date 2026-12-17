@@ -24,7 +24,7 @@ jobs:
         with:
           name: nexora-wasm-build
           path: |
-            wasmgame/*.js
-            wasmgame/*.wasm
-            wasmgame/*.zip
-          if-no-files-found: warn
+            wasmgame/luanti.js
+            wasmgame/luanti.wasm
+            wasmgame/luanti-build/r2/luanti/*.zip
+          if-no-files-found: error
