@@ -271,9 +271,14 @@ for pack in base certs nexora; do
   test -s "$site/engine/packs/$pack.pack"
   zstd -t "$site/engine/packs/$pack.pack"
 done
-tar --zstd -tf "$site/engine/packs/base.pack" | grep -q 'luanti/builtin/mainmenu/init.lua'
-tar --zstd -tf "$site/engine/packs/nexora.pack" | grep -q 'luanti/games/nexora/game.conf'
-tar --zstd -tf "$site/engine/packs/certs.pack" | grep -q 'etc/ssl/certs/ca-certificates.crt'
+# Evitar SIGPIPE: grep -q puede cerrar el pipe antes de que tar termine,
+# y con pipefail eso marca como fallida una compilacion que ya genero los packs.
+tar --zstd -tf "$site/engine/packs/base.pack" > "$stage/base.contents.txt"
+tar --zstd -tf "$site/engine/packs/nexora.pack" > "$stage/nexora.contents.txt"
+tar --zstd -tf "$site/engine/packs/certs.pack" > "$stage/certs.contents.txt"
+grep -q 'luanti/builtin/mainmenu/init.lua' "$stage/base.contents.txt"
+grep -q 'luanti/games/nexora/game.conf' "$stage/nexora.contents.txt"
+grep -q 'etc/ssl/certs/ca-certificates.crt' "$stage/certs.contents.txt"
 test -s "$site/engine/luanti.js"
 test -s "$site/engine/luanti.wasm"
 test -s "$site/engine/launcher.js"
