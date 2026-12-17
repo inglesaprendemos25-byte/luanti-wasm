@@ -26,10 +26,12 @@ source "$here/ports.sh"
 # ./build_libarchive.sh
 ./build_webshims.sh
 
+# Forzar libzip estática (evitar libzip.so.5.5)
+find . -maxdepth 4 -path "*libzip*/CMakeLists.txt" -exec sed -i 's/option(BUILD_SHARED_LIBS.*ON)/option(BUILD_SHARED_LIBS "Build shared libraries" OFF)/g' {} +
 if [ -f build_libzip.sh ]; then
-  sed -i 's/-DBUILD_SHARED_LIBS=ON/-DBUILD_SHARED_LIBS=OFF/g; s/ENABLE_SHARED=ON/ENABLE_SHARED=OFF/g' build_libzip.sh
+  sed -i 's/emcmake cmake /emcmake cmake -DBUILD_SHARED_LIBS=OFF /g' build_libzip.sh
+  sed -i 's/cmake /cmake -DBUILD_SHARED_LIBS=OFF /g' build_libzip.sh
 fi
-export CMAKE_ARGS="${CMAKE_ARGS:-} -DBUILD_SHARED_LIBS=OFF"
 ./build_libzip.sh
 
 ./build_luanti.sh
