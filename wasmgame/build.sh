@@ -22,11 +22,25 @@ source emsdk/emsdk_env.sh >/dev/null
 set -u
 source "$here/ports.sh"
 
+# Paso 1: Compilar zstd y ubicar sus cabeceras y librería estática
 ./build_zstd.sh
 # ./build_libarchive.sh
 ./build_webshims.sh
 
-# Forzar libzip estática sin quebrar la llamada 'emcmake cmake'
+ZSTD_HEADER=$(find "$(pwd)" -name "zstd.h" 2>/dev/null | head -n 1 || true)
+ZSTD_ARCHIVE=$(find "$(pwd)" -name "libzstd.a" 2>/dev/null | head -n 1 || true)
+
+ZSTD_EXTRA_FLAGS="-DCMAKE_PREFIX_PATH=$(pwd)/build/install"
+if [ -n "$ZSTD_HEADER" ]; then
+  ZSTD_INC_DIR=$(dirname "$ZSTD_HEADER")
+  ZSTD_EXTRA_FLAGS="$ZSTD_EXTRA_FLAGS -DZSTD_INCLUDE_DIR=$ZSTD_INC_DIR"
+fi
+if [ -n "$ZSTD_ARCHIVE" ]; then
+  ZSTD_LIB_DIR=$(dirname "$ZSTD_ARCHIVE")
+  ZSTD_EXTRA_FLAGS="$ZSTD_EXTRA_FLAGS -DZSTD_LIBRARY=$ZSTD_ARCHIVE -DZSTD_ROOT=$ZSTD_LIB_DIR"
+fi
+
+# Paso 2: Forzar libzip estática sin romper 'emcmake cmake'
 find . -maxdepth 5 -path "*libzip*" -name "CMakeLists.txt" -exec sed -i 's/ENABLE_SHARED ON/ENABLE_SHARED OFF/g; s/BUILD_SHARED_LIBS ON/BUILD_SHARED_LIBS OFF/g' {} +
 if [ -f build_libzip.sh ]; then
   sed -i 's/emcmake cmake/emcmake cmake -DBUILD_SHARED_LIBS=OFF -DENABLE_SHARED=OFF/g' build_libzip.sh
@@ -34,25 +48,17 @@ fi
 find . -maxdepth 5 -path "*libzip*build*" -exec rm -rf {} + 2>/dev/null || true
 ./build_libzip.sh
 
-# Saltar la verificación falsa de versión de SDL2 en Emscripten
+# Paso 3: Evitar el falso error de versión de SDL2 en Emscripten
 if [ -f sources/luanti/irr/src/CMakeLists.txt ]; then
   sed -i 's/if(NOT CHECK_SDL_VERSION)/if(FALSE)/g' sources/luanti/irr/src/CMakeLists.txt
   sed -i 's/SDL2 is too old/echo SDL2 ok/g' sources/luanti/irr/src/CMakeLists.txt
 fi
 
-# Localizar Zstd compilado y pasarlo explícitamente a CMake en build_luanti.sh
-ZSTD_INC=$(find "$(pwd)" -maxdepth 6 -name "zstd.h" -print -quit | xargs -r dirname)
-ZSTD_LIB=$(find "$(pwd)" -maxdepth 6 -name "libzstd.a" -print -quit)
-ZSTD_CMAKE_FLAGS="-DCMAKE_PREFIX_PATH=$(pwd)/build/install"
-if [ -n "$ZSTD_INC" ]; then
-  ZSTD_CMAKE_FLAGS="$ZSTD_CMAKE_FLAGS -DZSTD_INCLUDE_DIR=$ZSTD_INC"
-fi
-if [ -n "$ZSTD_LIB" ]; then
-  ZSTD_CMAKE_FLAGS="$ZSTD_CMAKE_FLAGS -DZSTD_LIBRARY=$ZSTD_LIB"
-fi
-
+# Paso 4: Limpiar caché previa de build/luanti e inyectar rutas de Zstd
+rm -rf build/luanti 2>/dev/null || true
 if [ -f build_luanti.sh ]; then
-  sed -i "s|emcmake cmake|emcmake cmake -DCHECK_SDL_VERSION=ON $ZSTD_CMAKE_FLAGS|g" build_luanti.sh
+  sed -i "s|emcmake cmake|emcmake cmake -DCHECK_SDL_VERSION=ON $ZSTD_EXTRA_FLAGS|g" build_luanti.sh
+  sed -i "s|\bcmake \.\.|\bcmake .. -DCHECK_SDL_VERSION=ON $ZSTD_EXTRA_FLAGS|g" build_luanti.sh
 fi
 
 ./build_luanti.sh
