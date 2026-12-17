@@ -25,7 +25,13 @@ source "$here/ports.sh"
 ./build_zstd.sh
 # ./build_libarchive.sh
 ./build_webshims.sh
+
+if [ -f build_libzip.sh ]; then
+  sed -i 's/-DBUILD_SHARED_LIBS=ON/-DBUILD_SHARED_LIBS=OFF/g; s/ENABLE_SHARED=ON/ENABLE_SHARED=OFF/g' build_libzip.sh
+fi
+export CMAKE_ARGS="${CMAKE_ARGS:-} -DBUILD_SHARED_LIBS=OFF"
 ./build_libzip.sh
+
 ./build_luanti.sh
 cp build/luanti/bin/luanti.js build/luanti/bin/luanti.wasm "$here/"
 
