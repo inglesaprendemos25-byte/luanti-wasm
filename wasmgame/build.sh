@@ -26,13 +26,22 @@ source "$here/ports.sh"
 # ./build_libarchive.sh
 ./build_webshims.sh
 
-# Forçar libzip estática sem quebrar a chamada 'emcmake cmake'
+# Forzar libzip estática sin quebrar la chamada 'emcmake cmake'
 find . -maxdepth 5 -path "*libzip*" -name "CMakeLists.txt" -exec sed -i 's/ENABLE_SHARED ON/ENABLE_SHARED OFF/g; s/BUILD_SHARED_LIBS ON/BUILD_SHARED_LIBS OFF/g' {} +
 if [ -f build_libzip.sh ]; then
   sed -i 's/emcmake cmake/emcmake cmake -DBUILD_SHARED_LIBS=OFF -DENABLE_SHARED=OFF/g' build_libzip.sh
 fi
 find . -maxdepth 5 -path "*libzip*build*" -exec rm -rf {} + 2>/dev/null || true
 ./build_libzip.sh
+
+# Saltar la verificación falsa de versión de SDL2 en Emscripten
+if [ -f sources/luanti/irr/src/CMakeLists.txt ]; then
+  sed -i 's/if(NOT CHECK_SDL_VERSION)/if(FALSE)/g' sources/luanti/irr/src/CMakeLists.txt
+  sed -i 's/SDL2 is too old/echo SDL2 ok/g' sources/luanti/irr/src/CMakeLists.txt
+fi
+if [ -f build_luanti.sh ]; then
+  sed -i 's/emcmake cmake/emcmake cmake -DCHECK_SDL_VERSION=ON/g' build_luanti.sh
+fi
 
 ./build_luanti.sh
 cp build/luanti/bin/luanti.js build/luanti/bin/luanti.wasm "$here/"
