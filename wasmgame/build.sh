@@ -8,30 +8,23 @@ here=$(cd "$(dirname "$0")" && pwd)
 work=$(mkdir -p "${1:-luanti-build}" && cd "${1:-luanti-build}" && pwd)
 cd "$work"
 
-# Render no incluye siempre el compresor Zstandard del sistema.
-# El build del motor compila la biblioteca para WebAssembly, pero el empaquetado
-# necesita ademas el ejecutable nativo "zstd" para crear y verificar los .pack.
-if ! command -v zstd >/dev/null 2>&1; then
-  echo "zstd no esta instalado; instalando la herramienta del sistema..."
-  if ! command -v apt-get >/dev/null 2>&1; then
-    echo "No se encontro apt-get para instalar zstd en este entorno." >&2
-    exit 1
-  fi
-  if [ "$(id -u)" -eq 0 ]; then
-    apt-get update
-    DEBIAN_FRONTEND=noninteractive apt-get install -y zstd
-  elif command -v sudo >/dev/null 2>&1; then
-    sudo apt-get update
-    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y zstd
-  else
-    echo "No hay permisos para instalar zstd en este entorno." >&2
-    exit 1
-  fi
+# Render no permite instalar paquetes del sistema con permisos de administrador.
+# Compilamos el CLI nativo de Zstandard dentro del directorio de trabajo y lo
+# agregamos al PATH. El ejecutable se usa solo para crear/verificar los .pack.
+ZSTD_NATIVE_DIR="$work/zstd-native"
+if [ ! -x "$ZSTD_NATIVE_DIR/zstd" ]; then
+  rm -rf "$ZSTD_NATIVE_DIR"
+  git clone -q --depth 1 --branch v1.5.7 \
+    https://github.com/facebook/zstd.git "$ZSTD_NATIVE_DIR"
+  make -s -C "$ZSTD_NATIVE_DIR" -j2
 fi
-command -v zstd >/dev/null 2>&1 || {
-  echo "zstd sigue sin estar disponible despues de la instalacion." >&2
+if [ ! -x "$ZSTD_NATIVE_DIR/zstd" ]; then
+  echo "No se pudo compilar el ejecutable nativo de Zstandard." >&2
+  echo "Comprueba que el entorno tenga make y un compilador C." >&2
   exit 1
-}
+fi
+export PATH="$ZSTD_NATIVE_DIR:$PATH"
+zstd --version
 
 if [ ! -d minetest-wasm ]; then
   git clone -q https://github.com/paradust7/minetest-wasm.git
