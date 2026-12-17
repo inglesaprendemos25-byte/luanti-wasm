@@ -23,7 +23,7 @@ set -u
 source "$here/ports.sh"
 
 ./build_zstd.sh
-./build_libarchive.sh
+# ./build_libarchive.sh
 ./build_webshims.sh
 ./build_libzip.sh
 ./build_luanti.sh
