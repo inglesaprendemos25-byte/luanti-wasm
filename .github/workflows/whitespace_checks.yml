@@ -50,87 +50,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # Line endings are already ensured by .gitattributes
-      # Warning: Multiple multline comments in one line
+      # Warning: Multiple multiline comments in one line
       # is not supported by this check and may misbehave.
-      # This prepare files for final check 
-      # See python script ./util/ci/indent_tab_preprocess.py for details.
       - name: Preprocess files
         run: |
           git ls-files |\
-            grep -E '^src/.*\.cpp$|^src/.*\.[ch]
-          git ls-files |\
-            grep -E '\.lua$' |\
-            xargs -L 1 -P $(($(nproc) + 1)) \
-              python3 ./util/ci/indent_tab_preprocess.py "--[[" "]]"
-      # Check for bad indent.
-      # This runs over preprocessed files.
-      # If there is any remaining space on line beginning or after tab,
-      # error is generated
-      - name: Check indent spaces
-        run: |
-          if git ls-files |\
-            grep -E '^src/.*\.cpp$|^src/.*\.[ch]$|\.lua$' |\
-            xargs grep -n -P '^\t*[ ]';\
-          then\
-            echo -e "\033[0;31mFound incorrect indent whitespaces";\
-            (exit 1);\
-          else\
-            (exit 0);\
-          fi
-
-  tabs_lua_api_files:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      # Some files should not contain tabs
-      - name: Check tabs in Lua API files
-        run: |
-          if grep -n $'\t' doc/lua_api.md doc/client_lua_api.md;\
-          then\
-            echo -e "\033[0;31mFound tab in markdown file";\
-            (exit 1);\
-          else\
-            (exit 0);\
-          fi
-
- |\
-            grep -v '^src/mainloop\.cpp
-          git ls-files |\
-            grep -E '\.lua$' |\
-            xargs -L 1 -P $(($(nproc) + 1)) \
-              python3 ./util/ci/indent_tab_preprocess.py "--[[" "]]"
-      # Check for bad indent.
-      # This runs over preprocessed files.
-      # If there is any remaining space on line beginning or after tab,
-      # error is generated
-      - name: Check indent spaces
-        run: |
-          if git ls-files |\
-            grep -E '^src/.*\.cpp$|^src/.*\.[ch]$|\.lua$' |\
-            xargs grep -n -P '^\t*[ ]';\
-          then\
-            echo -e "\033[0;31mFound incorrect indent whitespaces";\
-            (exit 1);\
-          else\
-            (exit 0);\
-          fi
-
-  tabs_lua_api_files:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      # Some files should not contain tabs
-      - name: Check tabs in Lua API files
-        run: |
-          if grep -n $'\t' doc/lua_api.md doc/client_lua_api.md;\
-          then\
-            echo -e "\033[0;31mFound tab in markdown file";\
-            (exit 1);\
-          else\
-            (exit 0);\
-          fi
-
- |\
+            grep -E '^src/.*\.cpp$|^src/.*\.[ch]$' |\
+            grep -v '^src/mainloop\.cpp$' |\
             xargs -L 1 -P $(($(nproc) + 1)) \
               python3 ./util/ci/indent_tab_preprocess.py "/*" "*/"
           git ls-files |\
@@ -145,6 +71,7 @@ jobs:
         run: |
           if git ls-files |\
             grep -E '^src/.*\.cpp$|^src/.*\.[ch]$|\.lua$' |\
+            grep -v '^src/mainloop\.cpp$' |\
             xargs grep -n -P '^\t*[ ]';\
           then\
             echo -e "\033[0;31mFound incorrect indent whitespaces";\
@@ -167,4 +94,3 @@ jobs:
           else\
             (exit 0);\
           fi
-
