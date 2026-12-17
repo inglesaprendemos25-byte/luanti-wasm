@@ -127,7 +127,7 @@ html = html.replace(
 import re
 html, closing_count = re.subn(
     r'(<button id="launch_server"[^>]*>Iniciar servidor</button>)',
-    r'\\1</div>',
+    r'\1</div>',
     html,
     count=1
 )
@@ -198,10 +198,10 @@ style = r"""
         color: #f0f4ec; background: #182219; font-size: 14px;
       }
       #launch_form button#launch {
-        display: block; width: 100%; min-height: 54px; margin: 24px 0 10px;
+        display: block; width: 100% !important; height: 54px !important; min-height: 54px; margin: 24px 0 10px;
         border: 1px solid #c1d4a9; border-radius: 11px;
         color: #172015; background: linear-gradient(135deg, #d6e5bd, #a9c28f);
-        font-size: 15px; font-weight: 900; letter-spacing: .13em;
+        font-size: 15px !important; font-weight: 900; letter-spacing: .13em;
         cursor: pointer; box-shadow: 0 8px 26px rgba(117,151,91,.2);
       }
       #launch_form button#launch:hover { filter: brightness(1.08); transform: translateY(-1px); }
