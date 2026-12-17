@@ -53,7 +53,8 @@ rm -rf build/luanti 2>/dev/null || true
 ./build_luanti.sh
 cp build/luanti/bin/luanti.js build/luanti/bin/luanti.wasm "$here/"
 
-# Preparar los paquetes del motor y de los juegos.
+# Preparar el sitio web y los paquetes que espera el lanzador Luanti-WASM.
+# El sitio se publica desde wasmgame/site y no necesita herramientas instaladas por el jugador.
 cd "$work"
 if [ ! -d minetest_game ]; then
   git clone -q https://github.com/luanti-org/minetest_game.git
@@ -68,29 +69,198 @@ fi
 
 inst=$work/minetest-wasm/build/luanti-install
 stage=$work/stage
-rm -rf "$stage"
-mkdir -p "$stage/base/bin" "$stage/base/cache" "$stage/games"
-cp -r "$inst"/builtin "$inst"/client "$inst"/fonts "$inst"/textures "$stage/base/"
-# Algunas compilaciones no generan archivos de traduccion; locale es opcional.
-if [ -d "$inst/locale" ]; then
-  cp -r "$inst/locale" "$stage/base/"
-fi
-echo "This is here to ensure bin exists" > "$stage/base/bin/readme.txt"
-printf 'update_last_checked = disabled\nno_mtg_notification = true\nno_keycode_migration_warning = true\n' > "$stage/base/cache/common.conf"
+site=$here/site
+rm -rf "$stage" "$site"
+mkdir -p "$stage/base/luanti" "$stage/certs/etc/ssl/certs" \
+  "$stage/nexora/luanti/games/nexora" "$site/engine/packs"
 
-git -C minetest_game archive --format=tar --prefix=minetest_game/ HEAD | tar -x -C "$stage/games"
-rm -rf "$stage/games/minetest_game/.github" "$stage/games/minetest_game/utils" "$stage/games/minetest_game"/.[a-z]*
-mkdir -p "$stage/games/nexora"
-cp -a "$nexora_dir"/. "$stage/games/nexora/"
+# 1) Paquete base: el lanzador lo instala en /luanti.
+cp -a "$inst"/. "$stage/base/luanti/"
+rm -rf "$stage/base/luanti/bin" "$stage/base/luanti/unix"
+mkdir -p "$stage/base/luanti/bin" "$stage/base/luanti/cache" "$stage/base/luanti/games"
+echo "This is here to ensure bin exists" > "$stage/base/luanti/bin/readme.txt"
+printf 'update_last_checked = disabled\nno_mtg_notification = true\nno_keycode_migration_warning = true\n' \
+  > "$stage/base/luanti/cache/common.conf"
+tar -C "$stage/base" -cf "$stage/base.tar" .
+zstd --ultra -22 -f "$stage/base.tar" -o "$site/engine/packs/base.pack"
 
-find "$stage" -exec touch -d 2000-01-01T00:00:00Z {} +
-z() { (cd "$1" && find . -type f | LC_ALL=C sort | sed 's|^\./||' | TZ=UTC zip -q -X -9 -@ "$2"); }
-mkdir -p r2/luanti
-z "$stage/base" "$stage/base.zip"
-z "$stage/games" "$stage/games.zip"
-b=$(sha256sum "$stage/base.zip" | cut -c1-12)
-g=$(sha256sum "$stage/games.zip" | cut -c1-12)
-mv "$stage/base.zip" "r2/luanti/luanti-$b.zip"
-mv "$stage/games.zip" "r2/luanti/games-$g.zip"
-rm -rf "$stage"
-ls -l r2/luanti
+# 2) Certificados TLS: este paquete se instala fuera de /luanti.
+cp /etc/ssl/certs/ca-certificates.crt "$stage/certs/etc/ssl/certs/ca-certificates.crt"
+tar -C "$stage/certs" -cf "$stage/certs.tar" .
+zstd --ultra -19 -f "$stage/certs.tar" -o "$site/engine/packs/certs.pack"
+
+# 3) Juego NEXORA: se instala exactamente en /luanti/games/nexora.
+cp -a "$nexora_dir"/. "$stage/nexora/luanti/games/nexora/"
+tar -C "$stage/nexora" -cf "$stage/nexora.tar" .
+zstd --ultra -19 -f "$stage/nexora.tar" -o "$site/engine/packs/nexora.pack"
+
+# 4) Lanzador web original de Luanti-WASM, fijado a la misma revision del motor.
+cp "$work/minetest-wasm/static/index.html" "$site/index.html"
+cp "$work/minetest-wasm/static/launcher.js" "$site/engine/launcher.js"
+cp "$work/minetest-wasm/static/worker.js" "$site/engine/worker.js"
+cp "$work/minetest-wasm/static/lockworker.js" "$site/engine/lockworker.js"
+cp build/luanti/bin/luanti.js build/luanti/bin/luanti.wasm "$site/engine/"
+
+# Ajustar referencias de recursos y aplicar la identidad NEXORA sin modificar el motor.
+sed -i "s/%__RELEASE_UUID__%/engine/g" "$site/index.html" "$site/engine/launcher.js"
+python3 - "$site/index.html" <<'PY'
+import pathlib
+import sys
+
+path = pathlib.Path(sys.argv[1])
+html = path.read_text(encoding="utf-8")
+html = html.replace('<html lang="en-us">', '<html lang="es">')
+html = html.replace('<title>Luanti for the Web</title>', '<title>NEXORA | Mundo abierto</title>')
+html = html.replace('<body style="background-color: black">', '<body class="nexora-page">')
+html = html.replace('<b>Select Network Proxy:</b>', '<b>REGIÓN DE CONEXIÓN</b>')
+html = html.replace('<b>Select language:</b>', '<b>IDIOMA</b>')
+html = html.replace('Launch Luanti', 'ENTRAR A NEXORA')
+html = html.replace('Run Server In Browser', 'Servidor experimental')
+html = html.replace('Launch Server', 'Iniciar servidor')
+
+# Mantener los elementos técnicos que espera el lanzador, pero ocultar el
+# modo servidor hasta que NEXORA tenga su propio servicio multijugador.
+html = html.replace(
+    '<b style="font-size: 20pt;">Servidor experimental</b>',
+    '<div class="server-section"><b style="font-size: 20pt;">Servidor experimental</b>'
+)
+html = html.replace(
+    'id="launch_server">Iniciar servidor</button>',
+    'id="launch_server">Iniciar servidor</button></div>'
+)
+
+# El jugador entra al menú con NEXORA ya instalado y seleccionado para crear mundo.
+needle = "const proxy = PROXIES[proxyIndex][0];\n              wipePage();"
+replacement = (
+    "const proxy = PROXIES[proxyIndex][0];\n"
+    "              args.gameid = 'nexora';\n"
+    "              mtl.overrideConf('menu_last_game', 'nexora');\n"
+    "              wipePage();"
+)
+if needle not in html:
+    raise SystemExit("No se encontro el punto seguro para seleccionar NEXORA en el lanzador.")
+html = html.replace(needle, replacement, 1)
+
+# Elegir por defecto el proxy sudamericano.
+needle = "select_proxy.appendChild(opt);"
+if needle not in html:
+    raise SystemExit("No se encontro el selector de region.")
+html = html.replace(needle, needle + "\n          select_proxy.value = '1';", 1)
+
+style = r"""
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101510">
+    <meta name="description" content="NEXORA: explora, recolecta, construye y crea tu propio mundo.">
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body.nexora-page {
+        min-height: 100vh; margin: 0; padding: 28px 16px 40px;
+        color: #edf1e9; background:
+          radial-gradient(ellipse at 50% 0%, rgba(88,119,75,.28), transparent 48%),
+          radial-gradient(ellipse at 15% 90%, rgba(37,66,49,.20), transparent 42%),
+          #101510;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      #temporary_console {
+        width: min(760px, 100%); margin: 0 auto 16px; padding: 10px 14px;
+        max-height: 105px; overflow: auto; border: 1px solid #303c32;
+        border-radius: 12px; background: rgba(7,11,8,.72);
+        color: #9caf9b !important; font: 11px/1.35 ui-monospace, monospace;
+      }
+      #launch_form {
+        width: min(640px, 100%); margin: 4vh auto 0; padding: 34px 36px;
+        border: 1px solid rgba(168,190,151,.24); border-radius: 22px;
+        background: linear-gradient(145deg, rgba(32,43,33,.97), rgba(17,24,18,.97));
+        box-shadow: 0 28px 90px rgba(0,0,0,.48);
+        color: #e9efe4 !important;
+      }
+      #launch_form::before {
+        content: "NEXORA"; display: block; margin: 0 0 5px;
+        color: #d8e5c9; font-size: clamp(38px, 8vw, 58px);
+        font-weight: 900; letter-spacing: .22em; text-align: center;
+      }
+      #launch_form::after {
+        content: "UN MUNDO POR DESCUBRIR"; display: block;
+        margin: 0 0 30px; color: #98ad8b; font-size: 11px;
+        font-weight: 700; letter-spacing: .30em; text-align: center;
+      }
+      #launch_form hr { border: 0; border-top: 1px solid #344334; margin: 20px 0; }
+      #launch_form b { display: block; margin: 13px 0 8px; color: #cfddc2; font-size: 11px; letter-spacing: .14em; }
+      #launch_form select {
+        display: block; width: 100%; height: 45px; padding: 0 13px;
+        border: 1px solid #52664e; border-radius: 10px;
+        color: #f0f4ec; background: #182219; font-size: 14px;
+      }
+      #launch_form button#launch {
+        display: block; width: 100%; min-height: 54px; margin: 24px 0 10px;
+        border: 1px solid #c1d4a9; border-radius: 11px;
+        color: #172015; background: linear-gradient(135deg, #d6e5bd, #a9c28f);
+        font-size: 15px; font-weight: 900; letter-spacing: .13em;
+        cursor: pointer; box-shadow: 0 8px 26px rgba(117,151,91,.2);
+      }
+      #launch_form button#launch:hover { filter: brightness(1.08); transform: translateY(-1px); }
+      #launch_form .nexora-instructions {
+        margin: 18px 0 0; color: #a8b5a0; font-size: 12px; line-height: 1.6; text-align: center;
+      }
+      .server-section { display: none !important; }
+      #join_form { width: min(640px, 100%); margin: 8vh auto; padding: 26px; }
+      @media (max-width: 560px) {
+        body.nexora-page { padding: 14px 10px 28px; }
+        #launch_form { margin-top: 2vh; padding: 26px 20px; }
+        #launch_form::after { letter-spacing: .18em; }
+      }
+    </style>
+"""
+html = html.replace('</head>', style + '\n  </head>', 1)
+html = html.replace(
+    '<button id="launch" style="width: 300px; height: 50px; font-size: 20pt;">ENTRAR A NEXORA</button>',
+    '<button id="launch" style="width: 300px; height: 50px; font-size: 20pt;">ENTRAR A NEXORA</button>'
+    '<p class="nexora-instructions">Al entrar, crea un mundo nuevo. NEXORA estará seleccionado para comenzar tu aventura.</p>'
+)
+path.write_text(html, encoding="utf-8")
+PY
+
+# 5) Cabeceras necesarias para WebAssembly con hilos/SharedArrayBuffer.
+# Funcionan en Netlify y Cloudflare Pages.
+cat > "$site/_headers" <<'EOF'
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+EOF
+
+cat > "$site/LEEME.txt" <<'EOF'
+NEXORA - VERSION WEB
+
+Esta carpeta contiene la pagina web lista para publicar.
+Sube TODO el contenido de esta carpeta a un alojamiento estatico compatible
+con los encabezados COOP/COEP (por ejemplo, Netlify o Cloudflare Pages).
+
+Archivo principal: index.html
+No cambies de carpeta engine ni de carpeta engine/packs.
+El archivo _headers es necesario para el aislamiento del navegador.
+
+Al abrir la pagina:
+1. Pulsa ENTRAR A NEXORA.
+2. En el menu del juego, selecciona Un jugador.
+3. Crea un mundo nuevo. NEXORA aparecera como juego seleccionado.
+EOF
+
+# 6) Verificar los tres paquetes en el formato que realmente consume Luanti-WASM.
+for pack in base certs nexora; do
+  test -s "$site/engine/packs/$pack.pack"
+  zstd -t "$site/engine/packs/$pack.pack"
+done
+tar --zstd -tf "$site/engine/packs/base.pack" | grep -q 'luanti/builtin/mainmenu/init.lua'
+tar --zstd -tf "$site/engine/packs/nexora.pack" | grep -q 'luanti/games/nexora/game.conf'
+tar --zstd -tf "$site/engine/packs/certs.pack" | grep -q 'etc/ssl/certs/ca-certificates.crt'
+test -s "$site/engine/luanti.js"
+test -s "$site/engine/luanti.wasm"
+test -s "$site/engine/launcher.js"
+test -s "$site/engine/worker.js"
+test -s "$site/engine/lockworker.js"
+
+echo "NEXORA WEB SITE READY"
+find "$site" -type f -printf '%P %s bytes\n' | sort

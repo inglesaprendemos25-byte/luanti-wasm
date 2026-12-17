@@ -1,4 +1,4 @@
-name: Build NEXORA WASM
+name: Build NEXORA Web
 
 on:
   workflow_dispatch:
@@ -15,16 +15,14 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Run wasmgame build script
+      - name: Build engine, web launcher and NEXORA packs
         working-directory: wasmgame
         run: chmod +x build.sh && ./build.sh
 
-      - name: Upload build artifacts
+      - name: Upload NEXORA website
         uses: actions/upload-artifact@v4
         with:
-          name: nexora-wasm-build
+          name: nexora-web
           path: |
-            wasmgame/luanti.js
-            wasmgame/luanti.wasm
-            wasmgame/luanti-build/r2/luanti/*.zip
+            wasmgame/site/**
           if-no-files-found: error
