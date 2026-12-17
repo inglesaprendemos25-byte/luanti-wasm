@@ -8,6 +8,31 @@ here=$(cd "$(dirname "$0")" && pwd)
 work=$(mkdir -p "${1:-luanti-build}" && cd "${1:-luanti-build}" && pwd)
 cd "$work"
 
+# Render no incluye siempre el compresor Zstandard del sistema.
+# El build del motor compila la biblioteca para WebAssembly, pero el empaquetado
+# necesita ademas el ejecutable nativo "zstd" para crear y verificar los .pack.
+if ! command -v zstd >/dev/null 2>&1; then
+  echo "zstd no esta instalado; instalando la herramienta del sistema..."
+  if ! command -v apt-get >/dev/null 2>&1; then
+    echo "No se encontro apt-get para instalar zstd en este entorno." >&2
+    exit 1
+  fi
+  if [ "$(id -u)" -eq 0 ]; then
+    apt-get update
+    DEBIAN_FRONTEND=noninteractive apt-get install -y zstd
+  elif command -v sudo >/dev/null 2>&1; then
+    sudo apt-get update
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y zstd
+  else
+    echo "No hay permisos para instalar zstd en este entorno." >&2
+    exit 1
+  fi
+fi
+command -v zstd >/dev/null 2>&1 || {
+  echo "zstd sigue sin estar disponible despues de la instalacion." >&2
+  exit 1
+}
+
 if [ ! -d minetest-wasm ]; then
   git clone -q https://github.com/paradust7/minetest-wasm.git
   git -C minetest-wasm -c advice.detachedHead=false checkout -q "$WEBPORT_REV"
