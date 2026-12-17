@@ -70,7 +70,11 @@ inst=$work/minetest-wasm/build/luanti-install
 stage=$work/stage
 rm -rf "$stage"
 mkdir -p "$stage/base/bin" "$stage/base/cache" "$stage/games"
-cp -r "$inst"/builtin "$inst"/client "$inst"/fonts "$inst"/locale "$inst"/textures "$stage/base/"
+cp -r "$inst"/builtin "$inst"/client "$inst"/fonts "$inst"/textures "$stage/base/"
+# Algunas compilaciones no generan archivos de traduccion; locale es opcional.
+if [ -d "$inst/locale" ]; then
+  cp -r "$inst/locale" "$stage/base/"
+fi
 echo "This is here to ensure bin exists" > "$stage/base/bin/readme.txt"
 printf 'update_last_checked = disabled\nno_mtg_notification = true\nno_keycode_migration_warning = true\n' > "$stage/base/cache/common.conf"
 
