@@ -97,4 +97,11 @@ minetest.register_node(modname .. ":bush", {
 	groups = {snappy = 3, flora = 1, attached_node = 1, oddly_breakable_by_hand = 3}
 })
 
+-- Alias esenciales para los generadores internos de Luanti.
+-- NEXORA crea su propio terreno y todavia no incluye agua; usar aire evita
+-- referencias a nodos "default" que no existen dentro de este juego.
+minetest.register_alias("mapgen_stone", modname .. ":stone")
+minetest.register_alias("mapgen_water_source", "air")
+minetest.register_alias("mapgen_river_water_source", "air")
+
 minetest.log("action", "[NEXORA] Bloques, troncos, hojas y arbustos registrados")

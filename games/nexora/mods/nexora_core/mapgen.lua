@@ -18,7 +18,6 @@ end
 local function place_tree(x, ground_y, z)
 	local trunk_height = 4 + (coordinate_roll(x, z, 7) % 2)
 
-	-- Tronco
 	for dy = 1, trunk_height do
 		minetest.set_node(
 			{x = x, y = ground_y + dy, z = z},
@@ -26,7 +25,6 @@ local function place_tree(x, ground_y, z)
 		)
 	end
 
-	-- Copa redondeada de hojas
 	for dx = -2, 2 do
 		for dz = -2, 2 do
 			for dy = trunk_height - 2, trunk_height + 2 do
@@ -49,11 +47,14 @@ local function place_tree(x, ground_y, z)
 end
 
 minetest.register_on_generated(function(minp, maxp, blockseed)
-	-- Construir suelo. La altura depende de la coordenada, por lo que
-	-- los bordes de los bloques del mapa mantienen continuidad.
 	for x = minp.x, maxp.x do
 		for z = minp.z, maxp.z do
 			local surface_y = get_surface_y(x, z)
+
+			-- Un area inicial plano para que nadie aparezca sobre una pendiente.
+			if math.abs(x) <= 5 and math.abs(z) <= 5 then
+				surface_y = 6
+			end
 
 			for y = minp.y, maxp.y do
 				local pos = {x = x, y = y, z = z}
@@ -69,13 +70,13 @@ minetest.register_on_generated(function(minp, maxp, blockseed)
 		end
 	end
 
-	-- Decoracion determinista. Dejamos margen en los bordes del sector
-	-- para que la copa de un arbol no quede cortada entre sectores.
+	-- Mantener libre el punto de inicio; el bosque comienza mas alla del claro.
 	for x = minp.x + 3, maxp.x - 3 do
 		for z = minp.z + 3, maxp.z - 3 do
+			local outside_spawn_clear = math.abs(x) > 8 or math.abs(z) > 8
 			local surface_y = get_surface_y(x, z)
 
-			if surface_y >= minp.y and surface_y + 8 <= maxp.y then
+			if outside_spawn_clear and surface_y >= minp.y and surface_y + 8 <= maxp.y then
 				local roll = coordinate_roll(x, z, 19)
 
 				if roll < 3 then
@@ -91,4 +92,4 @@ minetest.register_on_generated(function(minp, maxp, blockseed)
 	end
 end)
 
-minetest.log("action", "[NEXORA] Generador de terreno y bosque registrado")
+minetest.log("action", "[NEXORA] Terreno, claro inicial y bosque registrados")
