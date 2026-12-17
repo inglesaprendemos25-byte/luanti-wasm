@@ -25,6 +25,9 @@ source "$here/ports.sh"
 # El orden importa: libarchive usa Zstd; OpenSSL usa webshims;
 # cURL usa webshims, OpenSSL y zlib.
 ./build_zstd.sh
+# Emscripten usa wchar_t de 32 bits, pero configure no puede ejecutar
+# pruebas durante la compilacion cruzada. Proporcionamos el resultado conocido.
+export ac_cv_sizeof_wchar_t=4
 ./build_libarchive.sh
 ./build_webshims.sh
 ./build_openssl.sh
