@@ -26,10 +26,10 @@ source "$here/ports.sh"
 # ./build_libarchive.sh
 ./build_webshims.sh
 
-# Desactivar bibliotecas compartidas en libzip para evitar libzip.so.5.5
+# Forçar libzip estática sem quebrar a chamada 'emcmake cmake'
 find . -maxdepth 5 -path "*libzip*" -name "CMakeLists.txt" -exec sed -i 's/ENABLE_SHARED ON/ENABLE_SHARED OFF/g; s/BUILD_SHARED_LIBS ON/BUILD_SHARED_LIBS OFF/g' {} +
 if [ -f build_libzip.sh ]; then
-  sed -i 's/cmake /cmake -DBUILD_SHARED_LIBS=OFF -DENABLE_SHARED=OFF /g' build_libzip.sh
+  sed -i 's/emcmake cmake/emcmake cmake -DBUILD_SHARED_LIBS=OFF -DENABLE_SHARED=OFF/g' build_libzip.sh
 fi
 find . -maxdepth 5 -path "*libzip*build*" -exec rm -rf {} + 2>/dev/null || true
 ./build_libzip.sh
