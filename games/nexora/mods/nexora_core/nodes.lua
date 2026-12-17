@@ -17,7 +17,7 @@ minetest.register_node(modname .. ":dirt", {
     groups = {crumbly = 3, oddly_breakable_by_hand = 3}
 })
 
--- Césped con textura superior, inferior y laterales
+-- Cesped con textura superior, inferior y laterales
 minetest.register_node(modname .. ":grass", {
     description = "Cesped NEXORA",
     tiles = {
@@ -57,12 +57,14 @@ minetest.register_node(modname .. ":wood", {
     groups = {choppy = 2, oddly_breakable_by_hand = 2, tree = 1}
 })
 
--- Hojas. Se usa temporalmente la textura verde disponible.
+-- Hojas de arbol con textura NEXORA transparente
 minetest.register_node(modname .. ":leaves", {
     description = "Hojas NEXORA",
     drawtype = "allfaces_optional",
-    tiles = {"nexora_grass_top.png"},
+    tiles = {"nexora_leaves.png"},
+    use_texture_alpha = "clip",
     paramtype = "light",
+    sunlight_propagates = true,
     is_ground_content = false,
     waving = 1,
     groups = {snappy = 3, leafdecay = 3, leaves = 1},
@@ -75,13 +77,14 @@ minetest.register_node(modname .. ":leaves", {
     }
 })
 
--- Arbusto decorativo
+-- Arbusto decorativo con una variante mas oscura de la vegetacion
 minetest.register_node(modname .. ":bush", {
     description = "Arbusto NEXORA",
     drawtype = "plantlike",
-    tiles = {"nexora_grass_top.png"},
-    inventory_image = "nexora_grass_top.png",
-    wield_image = "nexora_grass_top.png",
+    tiles = {"nexora_bush.png"},
+    inventory_image = "nexora_bush.png",
+    wield_image = "nexora_bush.png",
+    use_texture_alpha = "clip",
     paramtype = "light",
     sunlight_propagates = true,
     walkable = false,
