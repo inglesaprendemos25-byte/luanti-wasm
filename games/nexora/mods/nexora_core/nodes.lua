@@ -77,9 +77,9 @@ minetest.register_node(modname .. ":leaves", {
 	}
 })
 
--- Arbusto decorativo con una variante mas oscura de la vegetacion
+-- Arbusto decorativo: al romperlo entrega bayas para recuperar hambre.
 minetest.register_node(modname .. ":bush", {
-	description = "Arbusto NEXORA",
+	description = "Arbusto silvestre",
 	drawtype = "plantlike",
 	tiles = {"nexora_bush.png"},
 	inventory_image = "nexora_bush.png",
@@ -94,12 +94,11 @@ minetest.register_node(modname .. ":bush", {
 		type = "fixed",
 		fixed = {-0.35, -0.5, -0.35, 0.35, 0.25, 0.35}
 	},
-	groups = {snappy = 3, flora = 1, attached_node = 1, oddly_breakable_by_hand = 3}
+	groups = {snappy = 3, flora = 1, attached_node = 1, oddly_breakable_by_hand = 3},
+	drop = modname .. ":berries"
 })
 
 -- Alias esenciales para los generadores internos de Luanti.
--- NEXORA crea su propio terreno y todavia no incluye agua; usar aire evita
--- referencias a nodos "default" que no existen dentro de este juego.
 minetest.register_alias("mapgen_stone", modname .. ":stone")
 minetest.register_alias("mapgen_water_source", "air")
 minetest.register_alias("mapgen_river_water_source", "air")
