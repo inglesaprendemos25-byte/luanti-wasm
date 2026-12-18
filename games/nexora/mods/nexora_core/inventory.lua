@@ -1,26 +1,55 @@
--- NEXORA CORE: inicio limpio, salud y aparicion segura
+-- NEXORA CORE: inventario inicial vacio, salud y aparicion segura.
+
 local modname = minetest.get_current_modname() or "nexora_core"
 
-local SPAWN_POS = {x = 0, y = 7.5, z = 0}
-local SPAWN_MIN = {x = -8, y = 2, z = -8}
-local SPAWN_MAX = {x = 8, y = 20, z = 8}
+-- En Luanti la posicion del jugador es el centro del cuerpo.
+-- Con el cesped en Y=6 (superficie superior Y=7), Y=8.5 lo deja encima.
+local SPAWN_POS = {x = 0, y = 8.5, z = 0}
+local SPAWN_MIN = {x = -8, y = 0, z = -8}
+local SPAWN_MAX = {x = 8, y = 24, z = 8}
 
 local function prepare_spawn_platform()
-	-- Plataforma abierta de 13 x 13, sin paredes ni techo.
 	for x = -6, 6 do
 		for z = -6, 6 do
 			minetest.set_node({x = x, y = 4, z = z}, {name = modname .. ":stone"})
 			minetest.set_node({x = x, y = 5, z = z}, {name = modname .. ":dirt"})
 			minetest.set_node({x = x, y = 6, z = z}, {name = modname .. ":grass"})
-			for y = 7, 18 do
+
+			for y = 7, 20 do
 				minetest.set_node({x = x, y = y, z = z}, {name = "air"})
 			end
 		end
 	end
+
+	if minetest.fix_light then
+		minetest.fix_light(SPAWN_MIN, SPAWN_MAX)
+	end
+end
+
+local function clear_initial_inventory(player)
+	local inv = player:get_inventory()
+	if not inv then
+		return false
+	end
+
+	inv:set_size("main", 32)
+	inv:set_list("main", {})
+
+	if inv:get_size("craft") > 0 then
+		inv:set_list("craft", {})
+	end
+
+	player:set_wielded_item(ItemStack(""))
+	if player.hud_set_hotbar_itemcount then
+		player:hud_set_hotbar_itemcount(9)
+	end
+
+	return true
 end
 
 local function move_to_safe_spawn(player, restore_health)
 	local player_name = player:get_player_name()
+
 	player:set_velocity({x = 0, y = 0, z = 0})
 	player:set_physics_override({gravity = 0})
 
@@ -43,7 +72,12 @@ local function move_to_safe_spawn(player, restore_health)
 		if restore_health then
 			current:set_hp(20, {type = "set_hp", from = "mod"})
 			current:get_meta():set_int("nexora_hunger", 20)
+			current:get_meta():set_int("nexora_hunger_initialized", 1)
 		end
+
+		-- La migracion solo se marca como hecha cuando la posicion ya se fijo.
+		current:get_meta():set_int("nexora_safe_spawn_v3", 1)
+		minetest.log("action", "[NEXORA] Aparicion segura completada para " .. player_name)
 	end)
 end
 
@@ -51,46 +85,27 @@ minetest.register_on_joinplayer(function(player)
 	local meta = player:get_meta()
 	player:set_properties({hp_max = 20})
 
-	-- Migracion: limpia una sola vez los objetos que quedaron guardados
-	-- de las pruebas anteriores, incluso si el mundo ya existia.
-	if meta:get_int("nexora_empty_start_v2") ~= 1 then
-		local player_name = player:get_player_name()
-		minetest.after(0.25, function()
-			local current = minetest.get_player_by_name(player_name)
-			if not current then
-				return
-			end
-			local inv = current:get_inventory()
-			if inv then
-				inv:set_size("main", 32)
-				inv:set_list("main", {})
-			end
-			current:set_wielded_item(ItemStack(""))
-			if current.hud_set_hotbar_itemcount then
-				current:hud_set_hotbar_itemcount(9)
-			end
-			current:set_hp(20, {type = "set_hp", from = "mod"})
-			current:get_meta():set_int("nexora_empty_start_v2", 1)
-		end)
+	-- Se repite una sola vez en esta nueva version para retirar los tres
+	-- objetos iniciales que pudieron quedar guardados en pruebas anteriores.
+	if meta:get_int("nexora_empty_start_v3") ~= 1 then
+		if clear_initial_inventory(player) then
+			meta:set_int("nexora_empty_start_v3", 1)
+		end
 	end
 
 	if player.hud_set_hotbar_itemcount then
 		player:hud_set_hotbar_itemcount(9)
 	end
 
-	-- Los jugadores de mundos anteriores reciben el nuevo punto seguro
-	-- una sola vez. Las siguientes entradas conservan su ubicacion.
-	if meta:get_int("nexora_safe_spawn_v2") ~= 1 then
-		meta:set_int("nexora_safe_spawn_v2", 1)
+	-- Reintenta en la siguiente entrada si la carga anterior no termino.
+	if meta:get_int("nexora_safe_spawn_v3") ~= 1 then
 		move_to_safe_spawn(player, true)
 	end
 end)
 
 minetest.register_on_respawnplayer(function(player)
-	-- Espera a que el area este cargada y vuelve a colocar al jugador
-	-- sobre la plataforma; asi no reaparece dentro del terreno ni cae.
 	move_to_safe_spawn(player, true)
 	return true
 end)
 
-minetest.log("action", "[NEXORA] Migracion de inventario y aparicion segura v2 cargada")
+minetest.log("action", "[NEXORA] Inventario inicial y aparicion segura v3 cargados.")
