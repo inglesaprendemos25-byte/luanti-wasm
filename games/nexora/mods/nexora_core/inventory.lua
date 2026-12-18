@@ -66,7 +66,6 @@ minetest.register_on_joinplayer(function(player)
 				inv:set_list("main", {})
 			end
 			current:set_wielded_item(ItemStack(""))
-			current:set_wield_index(1)
 			if current.hud_set_hotbar_itemcount then
 				current:hud_set_hotbar_itemcount(9)
 			end
