@@ -26,11 +26,33 @@ fi
 export PATH="$ZSTD_NATIVE_DIR:$PATH"
 zstd --version
 
-if [ ! -d minetest-wasm ]; then
-  git clone -q https://github.com/paradust7/minetest-wasm.git
+# Render puede conservar una carpeta parcial de una compilacion anterior.
+# Reutilizarla sin fetch_sources.sh provoca un fallo al iniciar la nueva compilacion.
+# Solo conservamos el checkout si es un repositorio valido, tiene el script
+# requerido y corresponde exactamente a la revision fijada.
+NEED_CLONE=0
+if [ ! -d minetest-wasm/.git ] || [ ! -f minetest-wasm/fetch_sources.sh ]; then
+  NEED_CLONE=1
+else
+  current_webport_rev=$(git -C minetest-wasm rev-parse HEAD 2>/dev/null || true)
+  if [ "$current_webport_rev" != "$WEBPORT_REV" ]; then
+    NEED_CLONE=1
+  fi
+fi
+
+if [ "$NEED_CLONE" -eq 1 ]; then
+  rm -rf minetest-wasm
+  git clone -q https://github.com/paradust7/minetest-wasm.git minetest-wasm
   git -C minetest-wasm -c advice.detachedHead=false checkout -q "$WEBPORT_REV"
   # git -C minetest-wasm apply "$here/webport.diff"
 fi
+
+if [ ! -f minetest-wasm/fetch_sources.sh ]; then
+  echo "El checkout de Luanti-WASM no contiene fetch_sources.sh." >&2
+  echo "Revision solicitada: $WEBPORT_REV" >&2
+  exit 1
+fi
+
 cd minetest-wasm
 ./fetch_sources.sh
 
