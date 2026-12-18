@@ -1,7 +1,6 @@
 -- NEXORA CORE: bloques y vegetacion
 local modname = minetest.get_current_modname() or "nexora_core"
 
--- Bloque base
 minetest.register_node(modname .. ":nexora_block", {
 	description = "Bloque NEXORA",
 	tiles = {"nexora_block.png"},
@@ -9,7 +8,6 @@ minetest.register_node(modname .. ":nexora_block", {
 	groups = {cracky = 3, oddly_breakable_by_hand = 3}
 })
 
--- Suelo
 minetest.register_node(modname .. ":dirt", {
 	description = "Tierra NEXORA",
 	tiles = {"nexora_dirt.png"},
@@ -17,7 +15,6 @@ minetest.register_node(modname .. ":dirt", {
 	groups = {crumbly = 3, oddly_breakable_by_hand = 3}
 })
 
--- Cesped con textura superior, inferior y laterales
 minetest.register_node(modname .. ":grass", {
 	description = "Cesped NEXORA",
 	tiles = {
@@ -33,7 +30,6 @@ minetest.register_node(modname .. ":grass", {
 	drop = modname .. ":dirt"
 })
 
--- Piedra
 minetest.register_node(modname .. ":stone", {
 	description = "Piedra NEXORA",
 	tiles = {"nexora_stone.png"},
@@ -41,7 +37,6 @@ minetest.register_node(modname .. ":stone", {
 	groups = {cracky = 3}
 })
 
--- Tronco: extremos y corteza
 minetest.register_node(modname .. ":wood", {
 	description = "Tronco NEXORA",
 	tiles = {
@@ -57,9 +52,8 @@ minetest.register_node(modname .. ":wood", {
 	groups = {choppy = 2, oddly_breakable_by_hand = 2, tree = 1}
 })
 
--- Hojas de arbol con textura NEXORA transparente
 minetest.register_node(modname .. ":leaves", {
-	description = "Hojas NEXORA",
+	description = "Hojas de arbol NEXORA",
 	drawtype = "allfaces_optional",
 	tiles = {"nexora_leaves.png"},
 	use_texture_alpha = "clip",
@@ -77,7 +71,6 @@ minetest.register_node(modname .. ":leaves", {
 	}
 })
 
--- Arbusto decorativo: al romperlo entrega bayas para recuperar hambre.
 minetest.register_node(modname .. ":bush", {
 	description = "Arbusto silvestre",
 	drawtype = "plantlike",
@@ -98,9 +91,4 @@ minetest.register_node(modname .. ":bush", {
 	drop = modname .. ":berries"
 })
 
--- Alias esenciales para los generadores internos de Luanti.
-minetest.register_alias("mapgen_stone", modname .. ":stone")
-minetest.register_alias("mapgen_water_source", "air")
-minetest.register_alias("mapgen_river_water_source", "air")
-
-minetest.log("action", "[NEXORA] Bloques, troncos, hojas y arbustos registrados")
+minetest.log("action", "[NEXORA] Bloques y vegetacion registrados.")
