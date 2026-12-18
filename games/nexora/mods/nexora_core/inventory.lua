@@ -15,6 +15,8 @@ local function prepare_spawn_platform()
 			minetest.set_node({x = x, y = 5, z = z}, {name = modname .. ":dirt"})
 			minetest.set_node({x = x, y = 6, z = z}, {name = modname .. ":grass"})
 
+			-- Solo se despeja el area durante la primera migracion.
+			-- Al reaparecer no se destruyen construcciones del jugador.
 			for y = 7, 20 do
 				minetest.set_node({x = x, y = y, z = z}, {name = "air"})
 			end
@@ -47,7 +49,7 @@ local function clear_initial_inventory(player)
 	return true
 end
 
-local function move_to_safe_spawn(player, restore_health)
+local function move_to_safe_spawn(player, restore_health, create_platform)
 	local player_name = player:get_player_name()
 
 	player:set_velocity({x = 0, y = 0, z = 0})
@@ -63,7 +65,10 @@ local function move_to_safe_spawn(player, restore_health)
 			return
 		end
 
-		prepare_spawn_platform()
+		if create_platform then
+			prepare_spawn_platform()
+		end
+
 		current:set_pos(SPAWN_POS)
 		current:set_velocity({x = 0, y = 0, z = 0})
 		current:set_physics_override({gravity = 1})
@@ -85,8 +90,7 @@ minetest.register_on_joinplayer(function(player)
 	local meta = player:get_meta()
 	player:set_properties({hp_max = 20})
 
-	-- Se repite una sola vez en esta nueva version para retirar los tres
-	-- objetos iniciales que pudieron quedar guardados en pruebas anteriores.
+	-- Limpia una sola vez los objetos que quedaron guardados de pruebas anteriores.
 	if meta:get_int("nexora_empty_start_v3") ~= 1 then
 		if clear_initial_inventory(player) then
 			meta:set_int("nexora_empty_start_v3", 1)
@@ -99,12 +103,13 @@ minetest.register_on_joinplayer(function(player)
 
 	-- Reintenta en la siguiente entrada si la carga anterior no termino.
 	if meta:get_int("nexora_safe_spawn_v3") ~= 1 then
-		move_to_safe_spawn(player, true)
+		move_to_safe_spawn(player, true, true)
 	end
 end)
 
 minetest.register_on_respawnplayer(function(player)
-	move_to_safe_spawn(player, true)
+	-- Reutiliza la plataforma: no borra casas ni bloques colocados por el jugador.
+	move_to_safe_spawn(player, true, false)
 	return true
 end)
 
