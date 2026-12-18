@@ -109,9 +109,42 @@ cp "$engine_wasm" "$here/luanti.wasm"
 # Preparar el sitio web y los paquetes que espera el lanzador Luanti-WASM.
 # El sitio se publica desde wasmgame/site y no necesita herramientas instaladas por el jugador.
 cd "$work"
-if [ ! -d minetest_game ]; then
-  git clone -q https://github.com/luanti-org/minetest_game.git
-  git -C minetest_game -c advice.detachedHead=false checkout -q "$MTG_REV"
+# Obtener solo la revision exacta y sin historial completo. GitHub puede
+# sufrir cortes temporales; los reintentos evitan perder toda la compilacion.
+current_mtg_rev=""
+if [ -d minetest_game/.git ]; then
+  current_mtg_rev=$(git -C minetest_game rev-parse HEAD 2>/dev/null || true)
+fi
+
+if [ "$current_mtg_rev" != "$MTG_REV" ]; then
+  rm -rf minetest_game
+  mkdir -p minetest_game
+  git -C minetest_game init -q
+  git -C minetest_game remote add origin https://github.com/luanti-org/minetest_game.git
+
+  fetched=0
+  for attempt in 1 2 3 4 5; do
+    echo "Descargando minetest_game (intento $attempt/5)..."
+    if git -C minetest_game -c http.version=HTTP/1.1 fetch --depth=1 --no-tags origin "$MTG_REV"; then
+      fetched=1
+      break
+    fi
+    if [ "$attempt" -lt 5 ]; then
+      sleep $((attempt * 5))
+    fi
+  done
+
+  if [ "$fetched" -ne 1 ]; then
+    echo "No se pudo descargar minetest_game tras cinco intentos." >&2
+    exit 1
+  fi
+
+  git -C minetest_game -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
+fi
+
+if [ "$(git -C minetest_game rev-parse HEAD)" != "$MTG_REV" ]; then
+  echo "minetest_game no esta en la revision fijada $MTG_REV." >&2
+  exit 1
 fi
 
 nexora_dir="$here/../games/nexora"
