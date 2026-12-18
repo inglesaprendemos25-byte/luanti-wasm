@@ -1,9 +1,12 @@
--- NEXORA CORE: sistema inicial de hambre y alimento
+-- NEXORA CORE: sistema de hambre, barra visible y alimento.
+
 local modname = minetest.get_current_modname() or "nexora_core"
 
 local MAX_HUNGER = 20
 local HUNGER_INTERVAL = 60
 local STARVATION_INTERVAL = 8
+local HUNGER_COLOR = 0xF4D58D
+
 local hunger_timers = {}
 local starvation_timers = {}
 local hud_timers = {}
@@ -15,19 +18,19 @@ local function get_hunger(player)
 		meta:set_int("nexora_hunger", MAX_HUNGER)
 		meta:set_int("nexora_hunger_initialized", 1)
 	end
+
 	return math.max(0, math.min(MAX_HUNGER, meta:get_int("nexora_hunger")))
 end
 
 local function hunger_text(value)
 	local filled = math.floor((value + 1) / 2)
 	local bar = string.rep("|", filled) .. string.rep(".", 10 - filled)
-	return "HAMBRE  [" .. bar .. "]  " .. value .. "/" .. MAX_HUNGER
+	return "HAMBRE: " .. value .. "/" .. MAX_HUNGER .. "  [" .. bar .. "]"
 end
 
 local function update_hunger_hud(player)
 	local name = player:get_player_name()
-	local value = get_hunger(player)
-	local text = hunger_text(value)
+	local text = hunger_text(get_hunger(player))
 	local id = hunger_hud[name]
 
 	if id and player:hud_get(id) then
@@ -35,14 +38,11 @@ local function update_hunger_hud(player)
 	else
 		hunger_hud[name] = player:hud_add({
 			hud_elem_type = "text",
-			name = "NEXORA hunger",
 			position = {x = 0, y = 0},
-			offset = {x = 16, y = 16},
+			offset = {x = 16, y = 18},
 			alignment = {x = 0, y = 0},
 			text = text,
-			number = 0xF4D58D,
-			scale = {x = 100, y = 100},
-			z_index = 100
+			number = HUNGER_COLOR
 		})
 	end
 end
@@ -55,13 +55,14 @@ minetest.register_craftitem(modname .. ":berries", {
 		if not user or not user:is_player() then
 			return itemstack
 		end
-		local meta = user:get_meta()
+
 		local current = get_hunger(user)
 		if current >= MAX_HUNGER then
 			minetest.chat_send_player(user:get_player_name(), "No tienes hambre.")
 			return itemstack
 		end
-		meta:set_int("nexora_hunger", math.min(MAX_HUNGER, current + 5))
+
+		user:get_meta():set_int("nexora_hunger", math.min(MAX_HUNGER, current + 5))
 		itemstack:take_item()
 		update_hunger_hud(user)
 		return itemstack
@@ -71,9 +72,17 @@ minetest.register_craftitem(modname .. ":berries", {
 minetest.register_on_joinplayer(function(player)
 	get_hunger(player)
 	update_hunger_hud(player)
-	hunger_timers[player:get_player_name()] = 0
-	starvation_timers[player:get_player_name()] = 0
-	hud_timers[player:get_player_name()] = 0
+
+	local name = player:get_player_name()
+	hunger_timers[name] = 0
+	starvation_timers[name] = 0
+	hud_timers[name] = 0
+end)
+
+minetest.register_on_respawnplayer(function(player)
+	player:get_meta():set_int("nexora_hunger", MAX_HUNGER)
+	player:get_meta():set_int("nexora_hunger_initialized", 1)
+	update_hunger_hud(player)
 end)
 
 minetest.register_on_leaveplayer(function(player)
@@ -87,6 +96,7 @@ end)
 minetest.register_globalstep(function(dtime)
 	for _, player in ipairs(minetest.get_connected_players()) do
 		local name = player:get_player_name()
+
 		hunger_timers[name] = (hunger_timers[name] or 0) + dtime
 		starvation_timers[name] = starvation_timers[name] or 0
 		hud_timers[name] = (hud_timers[name] or 0) + dtime
@@ -117,4 +127,4 @@ minetest.register_globalstep(function(dtime)
 	end
 end)
 
-minetest.log("action", "[NEXORA] Barra de hambre, desgaste y bayas cargados")
+minetest.log("action", "[NEXORA] Barra de hambre, desgaste y bayas cargados.")
