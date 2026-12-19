@@ -334,6 +334,24 @@ if needle not in html:
     raise SystemExit("No se encontro el punto seguro para seleccionar NEXORA en el lanzador.")
 html = html.replace(needle, replacement, 1)
 
+needle = "args = LuantiArgs.fromQueryString(window.location.search);"
+if needle not in html:
+    raise SystemExit("No se encontro la inicializacion de argumentos Luanti.")
+html = html.replace(
+    needle,
+    needle + "\\n          args.gameid = 'nexora';",
+    1
+)
+
+needle = "mtl = new LuantiLauncher();"
+if needle not in html:
+    raise SystemExit("No se encontro la creacion del lanzador Luanti.")
+html = html.replace(
+    needle,
+    needle + "\\n          mtl.overrideConf('menu_last_game', 'nexora');\\n          mtl.addPack('nexora');",
+    1
+)
+
 # Elegir por defecto el proxy sudamericano.
 needle = "select_proxy.appendChild(opt);"
 if needle not in html:
@@ -453,6 +471,10 @@ tar --zstd -tf "$site/engine/packs/nexora.pack" > "$stage/nexora.contents.txt"
 tar --zstd -tf "$site/engine/packs/certs.pack" > "$stage/certs.contents.txt"
 grep -q 'luanti/builtin/mainmenu/init.lua' "$stage/base.contents.txt"
 grep -q 'luanti/games/nexora/game.conf' "$stage/nexora.contents.txt"
+grep -q 'luanti/games/nexora/minetest.conf' "$stage/nexora.contents.txt"
+grep -q 'luanti/games/nexora/mods/nexora_core/init.lua' "$stage/nexora.contents.txt"
+grep -q 'luanti/games/nexora/mods/nexora_core/hunger.lua' "$stage/nexora.contents.txt"
+grep -q 'luanti/games/nexora/mods/nexora_core/inventory.lua' "$stage/nexora.contents.txt"
 grep -q 'etc/ssl/certs/ca-certificates.crt' "$stage/certs.contents.txt"
 test -s "$site/engine/luanti.js"
 test -s "$site/engine/luanti.wasm"
