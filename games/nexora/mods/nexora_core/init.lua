@@ -19,4 +19,17 @@ dofile(modpath .. "/tools.lua")
 dofile(modpath .. "/inventory.lua")
 dofile(modpath .. "/mapgen.lua")
 
-minetest.log("action", "[NEXORA] Sistemas y catalogo de recursos cargados. Mapgen: " .. tostring(active_mapgen))
+minetest.register_chatcommand("nexora_status", {
+	params = "",
+	description = "Muestra el estado de los sistemas NEXORA",
+	privs = {},
+	func = function(name)
+		local player = minetest.get_player_by_name(name)
+		local hunger = player and player:get_meta():get_int("nexora_hunger") or -1
+		local message = "NEXORA CORE activo | mapgen=" .. tostring(minetest.get_mapgen_setting("mg_name")) ..
+			" | hambre=" .. tostring(hunger) .. "/20 | modulo=" .. tostring(minetest.get_modpath("nexora_core") ~= nil)
+		return true, message
+	end
+})
+
+minetest.log("action", "[NEXORA] CORE LOADED; sistemas y catalogo de recursos cargados. Mapgen: " .. tostring(active_mapgen))
