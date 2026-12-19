@@ -173,7 +173,7 @@ atlas_path = pathlib.Path(sys.argv[1])
 flora_path = pathlib.Path(sys.argv[2])
 texture_dir = pathlib.Path(sys.argv[3])
 raw = atlas_path.read_bytes()
-if not raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
     raise SystemExit("El atlas no es un PNG valido.")
 
 pos = 8
@@ -234,8 +234,8 @@ for _ in range(height):
     previous = scan
 
 flora = flora_path.read_text(encoding="utf-8")
-catalog_text = flora.split("local catalog = {", 1)[1].split("\\n}", 1)[0]
-entries = re.findall(r'^\\s*\\{"([^"]+)",\\s*"([^"]+)",\\s*"[^"]+",\\s*"[^"]+",\\s*\\d+\\},?
+catalog_text = flora.split("local catalog = {", 1)[1].split("\n}", 1)[0]
+entries = re.findall(r'^\s*\{"([^"]+)",\s*"([^"]+)",\s*"[^"]+",\s*"[^"]+",\s*\d+\},?
 stage=$work/stage
 site=$here/site
 rm -rf "$stage" "$site"
@@ -464,7 +464,7 @@ for index, (category, item_id) in enumerate(entries):
     chunks.append(png_chunk(b"IDAT", zlib.compress(bytes(scanlines), 9)))
     chunks.append(png_chunk(b"IEND", b""))
     out = texture_dir / f"nexora_{category}_{item_id}.png"
-    out.write_bytes(b"\\x89PNG\\r\\n\\x1a\\n" + b"".join(chunks))
+    out.write_bytes(b"\x89PNG\r\n\x1a\n" + b"".join(chunks))
 
 generated = list(texture_dir.glob("nexora_*.png"))
 if len(generated) != 76:
