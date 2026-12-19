@@ -18,7 +18,7 @@ end
 local function coordinate_roll(x, z, salt)
 	local n = (x * 374761393 + z * 668265263 + salt * 1442695041) % 2147483647
 	n = (n * 48271) % 2147483647
-	return n % 100
+	return n % 1000
 end
 
 local tree_types = {
@@ -199,22 +199,22 @@ minetest.register_on_generated(function(minp, maxp)
 			local outside_spawn_clear = math.abs(x) > 8 or math.abs(z) > 8
 			if outside_spawn_clear and surface_y >= minp.y and surface_y <= maxp.y then
 				local roll = coordinate_roll(x, z, 19)
-				if roll < 4 then
+				if roll < 5 then
 					local index = (coordinate_roll(x, z, 47) % #tree_types) + 1
 					build_tree(x, surface_y, z, tree_types[index], tree_ids[index])
-				elseif roll < 13 then
+				elseif roll < 30 then
 					set_voxel(x, surface_y + 1, z, c_bush, true)
-				elseif roll < 20 then
+				elseif roll < 100 then
 					local index = (coordinate_roll(x, z, 61) % #flower_ids) + 1
 					set_voxel(x, surface_y + 1, z, flower_ids[index], true)
-				elseif roll < 22 then
+				elseif roll < 115 then
 					local index = (coordinate_roll(x, z, 73) % #mushroom_ids) + 1
 					set_voxel(x, surface_y + 1, z, mushroom_ids[index], true)
-				elseif roll == 22 then
+				elseif roll == 115 then
 					set_voxel(x, surface_y + 1, z, c_cactus, true)
-				elseif roll == 23 then
+				elseif roll == 116 then
 					set_voxel(x, surface_y + 1, z, c_bamboo, true)
-				elseif roll == 24 then
+				elseif roll == 117 then
 					set_voxel(x, surface_y + 1, z, c_sugar_cane, true)
 				end
 			end
