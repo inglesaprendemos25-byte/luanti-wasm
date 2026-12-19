@@ -339,7 +339,7 @@ if needle not in html:
     raise SystemExit("No se encontro la inicializacion de argumentos Luanti.")
 html = html.replace(
     needle,
-    needle + "\\n          args.gameid = 'nexora';",
+    needle + "\n          args.gameid = 'nexora';",
     1
 )
 
@@ -348,7 +348,7 @@ if needle not in html:
     raise SystemExit("No se encontro la creacion del lanzador Luanti.")
 html = html.replace(
     needle,
-    needle + "\\n          mtl.overrideConf('menu_last_game', 'nexora');\\n          mtl.addPack('nexora');",
+    needle + "\n          mtl.overrideConf('menu_last_game', 'nexora');\\n          mtl.addPack('nexora');",
     1
 )
 
