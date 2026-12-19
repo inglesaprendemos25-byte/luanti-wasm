@@ -153,121 +153,109 @@ if [ ! -f "$nexora_dir/game.conf" ]; then
   exit 1
 fi
 
-# Convertir el atlas original en las 76 texturas PNG individuales del mod.
-# Cada recorte se conserva a su tamaño nativo de 16x16 y mantiene la paleta alfa.
-atlas_b64="$nexora_dir/assets/nexora_assets_atlas.png.b64"
-atlas_png="$work/nexora_assets_atlas.png"
-if [ ! -s "$atlas_b64" ]; then
-  echo "No se encontro el atlas original de NEXORA: $atlas_b64" >&2
+# Montar y extraer el catálogo maestro: 143 texturas PNG nativas de 16x16.
+# El paquete se divide en tres partes para que GitHub pueda guardar los datos fuente.
+palette_b64="$work/nexora_master_catalog.palette.zlib.b64"
+palette_zlib="$work/nexora_master_catalog.palette.zlib"
+flora_b64="$nexora_dir/assets/nexora_master_catalog.lua.zlib.b64"
+flora_zlib="$work/nexora_master_catalog.lua.zlib"
+asset_dir="$nexora_dir/assets"
+texture_dir="$nexora_dir/mods/nexora_core/textures"
+
+for part in 01 02 03; do
+  file="$asset_dir/nexora_master_catalog.palette.part$part.b64"
+  if [ ! -s "$file" ]; then
+    echo "Falta la parte $part del paquete de texturas maestras: $file" >&2
+    exit 1
+  fi
+done
+if [ ! -s "$flora_b64" ]; then
+  echo "No se encontró el catálogo maestro Lua comprimido: $flora_b64" >&2
   exit 1
 fi
-base64 --decode "$atlas_b64" > "$atlas_png"
-python3 - "$atlas_png" "$nexora_dir/mods/nexora_core/flora.lua" "$nexora_dir/mods/nexora_core/textures" <<'PY'
+cat "$asset_dir/nexora_master_catalog.palette.part01.b64" \
+    "$asset_dir/nexora_master_catalog.palette.part02.b64" \
+    "$asset_dir/nexora_master_catalog.palette.part03.b64" > "$palette_b64"
+base64 --decode "$palette_b64" > "$palette_zlib"
+base64 --decode "$flora_b64" > "$flora_zlib"
+
+python3 - "$palette_zlib" "$flora_zlib" "$nexora_dir/mods/nexora_core/flora.lua" "$texture_dir" <<'PY'
 import pathlib
 import re
 import struct
 import sys
 import zlib
 
-atlas_path = pathlib.Path(sys.argv[1])
-flora_path = pathlib.Path(sys.argv[2])
-texture_dir = pathlib.Path(sys.argv[3])
-raw = atlas_path.read_bytes()
-if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
-    raise SystemExit("El atlas no es un PNG valido.")
+palette_path = pathlib.Path(sys.argv[1])
+flora_bundle_path = pathlib.Path(sys.argv[2])
+flora_path = pathlib.Path(sys.argv[3])
+texture_dir = pathlib.Path(sys.argv[4])
 
-pos = 8
-width = height = bit_depth = color_type = None
-palette = transparency = None
-idat = bytearray()
-while pos < len(raw):
-    length = struct.unpack(">I", raw[pos:pos+4])[0]
-    kind = raw[pos+4:pos+8]
-    payload = raw[pos+8:pos+8+length]
-    pos += 12 + length
-    if kind == b"IHDR":
-        width, height, bit_depth, color_type, compression, filtering, interlace = struct.unpack(">IIBBBBB", payload)
-        if bit_depth != 8 or color_type != 3 or compression != 0 or filtering != 0 or interlace != 0:
-            raise SystemExit("Formato inesperado del atlas; se esperaba PNG indexado de 8 bits.")
-    elif kind == b"PLTE":
-        palette = payload
-    elif kind == b"tRNS":
-        transparency = payload
-    elif kind == b"IDAT":
-        idat.extend(payload)
-    elif kind == b"IEND":
-        break
+# Recupera el código de registro a partir de su fuente comprimida.
+flora_bytes = zlib.decompress(flora_bundle_path.read_bytes())
+flora_text = flora_bytes.decode("utf-8")
+catalog_match = re.search(r"local catalog = \{(.*?)\n\}", flora_text, re.S)
+if not catalog_match:
+    raise SystemExit("No se encontró la tabla del catálogo maestro en flora.lua.")
+entries = re.findall(r'^\s*\{"([^"]+)",\s*"([^"]+)"', catalog_match.group(1), re.M)
+if len(entries) != 143:
+    raise SystemExit(f"El catálogo maestro debe tener 143 entradas; se encontraron {len(entries)}.")
+flora_path.parent.mkdir(parents=True, exist_ok=True)
+flora_path.write_bytes(flora_bytes)
 
-if width != 160 or height != 128 or not palette or len(palette) % 3:
-    raise SystemExit(f"Tamano/paleta inesperados: {width}x{height}.")
-decoded = zlib.decompress(bytes(idat))
-stride = width
-expected = height * (stride + 1)
-if len(decoded) != expected:
-    raise SystemExit("El atlas tiene datos PNG incompletos.")
-
-rows = []
-previous = bytearray(stride)
+# Cada textura se guarda como: cantidad de colores, paleta RGBA y 256 índices.
+packed = zlib.decompress(palette_path.read_bytes())
 offset = 0
-for _ in range(height):
-    filt = decoded[offset]
-    scan = bytearray(decoded[offset+1:offset+1+stride])
-    offset += stride + 1
-    for i in range(stride):
-        left = scan[i-1] if i else 0
-        up = previous[i]
-        upper_left = previous[i-1] if i else 0
-        if filt == 1:
-            scan[i] = (scan[i] + left) & 255
-        elif filt == 2:
-            scan[i] = (scan[i] + up) & 255
-        elif filt == 3:
-            scan[i] = (scan[i] + ((left + up) // 2)) & 255
-        elif filt == 4:
-            p = left + up - upper_left
-            pa, pb, pc = abs(p-left), abs(p-up), abs(p-upper_left)
-            predictor = left if pa <= pb and pa <= pc else (up if pb <= pc else upper_left)
-            scan[i] = (scan[i] + predictor) & 255
-        elif filt != 0:
-            raise SystemExit(f"Filtro PNG no compatible: {filt}")
-    rows.append(scan)
-    previous = scan
-
-flora = flora_path.read_text(encoding="utf-8")
-catalog_text = flora.split("local catalog = {", 1)[1].split("\n}", 1)[0]
-entries = re.findall(r'^\s*\{"([^"]+)",\s*"([^"]+)",\s*"[^"]+",\s*"[^"]+",\s*\d+\},?$', catalog_text, re.M)
-if len(entries) != 76:
-    raise SystemExit(f"El catalogo debe tener 76 entradas; se encontraron {len(entries)}.")
 texture_dir.mkdir(parents=True, exist_ok=True)
+for old_file in texture_dir.glob("nexora_master_*.png"):
+    old_file.unlink()
 
 def png_chunk(kind, payload):
-    return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload) & 0xffffffff)
+    return (
+        struct.pack(">I", len(payload)) + kind + payload
+        + struct.pack(">I", zlib.crc32(kind + payload) & 0xffffffff)
+    )
 
-ihdr = struct.pack(">IIBBBBB", 16, 16, 8, 3, 0, 0, 0)
-for index, (category, item_id) in enumerate(entries):
-    tile_x = (index % 10) * 16
-    tile_y = (index // 10) * 16
+ihdr = struct.pack(">IIBBBBB", 16, 16, 8, 6, 0, 0, 0)
+for category, item_id in entries:
+    if offset >= len(packed):
+        raise SystemExit("El paquete de píxeles terminó antes de completar las 143 texturas.")
+    color_count = packed[offset]
+    offset += 1
+    if color_count < 1 or color_count > 256:
+        raise SystemExit(f"Paleta inválida en {category}/{item_id}: {color_count} colores.")
+    palette_end = offset + color_count * 4
+    index_end = palette_end + 256
+    if index_end > len(packed):
+        raise SystemExit(f"Datos incompletos para {category}/{item_id}.")
+    colors = [packed[i:i+4] for i in range(offset, palette_end, 4)]
+    indices = packed[palette_end:index_end]
+    offset = index_end
     scanlines = bytearray()
     for y in range(16):
         scanlines.append(0)
-        scanlines.extend(rows[tile_y + y][tile_x:tile_x + 16])
-    chunks = [png_chunk(b"IHDR", ihdr), png_chunk(b"PLTE", palette)]
-    if transparency is not None:
-        chunks.append(png_chunk(b"tRNS", transparency))
-    chunks.append(png_chunk(b"IDAT", zlib.compress(bytes(scanlines), 9)))
-    chunks.append(png_chunk(b"IEND", b""))
-    out = texture_dir / f"nexora_{category}_{item_id}.png"
-    out.write_bytes(b"\x89PNG\r\n\x1a\n" + b"".join(chunks))
+        for index in indices[y*16:(y+1)*16]:
+            if index >= color_count:
+                raise SystemExit(f"Índice de color inválido en {category}/{item_id}.")
+            scanlines.extend(colors[index])
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + png_chunk(b"IHDR", ihdr)
+        + png_chunk(b"IDAT", zlib.compress(bytes(scanlines), 9))
+        + png_chunk(b"IEND", b"")
+    )
+    (texture_dir / f"nexora_master_{category}_{item_id}.png").write_bytes(png)
 
-generated = [texture_dir / f"nexora_{category}_{item_id}.png" for category, item_id in entries]
-missing = [str(path) for path in generated if not path.is_file()]
-if missing:
-    raise SystemExit("Faltan texturas generadas: " + ", ".join(missing))
-if len(generated) != 76:
-    raise SystemExit(f"Se generaron {len(generated)} texturas; se esperaban 76.")
-print(f"Texturas NEXORA extraidas: {len(generated)} PNG de 16x16 px.")
+if offset != len(packed):
+    raise SystemExit(f"El paquete maestro contiene {len(packed)-offset} bytes sobrantes.")
+generated = list(texture_dir.glob("nexora_master_*.png"))
+if len(generated) != 143:
+    raise SystemExit(f"Se generaron {len(generated)} texturas; se esperaban 143.")
+print("Catálogo maestro NEXORA: 143 PNG de 16x16 extraídos y flora.lua actualizado.")
 PY
 
+# Esta ruta es necesaria para empaquetar el juego en base.pack.
+inst=$work/minetest-wasm/build/luanti-install
 stage=$work/stage
 site=$here/site
 rm -rf "$stage" "$site"
