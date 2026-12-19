@@ -153,6 +153,47 @@ if [ ! -f "$nexora_dir/game.conf" ]; then
   exit 1
 fi
 
+# Restaurar el modelo del personaje clásico v2 antes de empaquetar el juego.
+# El GLB se guarda comprimido en el repositorio para reducir su tamaño.
+character_model_gz="$here/assets/nexora_character_classic_v2.glb.gz"
+character_model_dir="$nexora_dir/mods/nexora_core/models"
+character_model_path="$character_model_dir/nexora_core_classic_v2.glb"
+if [ ! -s "$character_model_gz" ]; then
+  echo "No se encontró el modelo comprimido del personaje NEXORA: $character_model_gz" >&2
+  exit 1
+fi
+mkdir -p "$character_model_dir"
+gzip -dc "$character_model_gz" > "$character_model_path.tmp"
+python3 - "$character_model_path.tmp" <<'PY'
+import json
+import pathlib
+import struct
+import sys
+
+path = pathlib.Path(sys.argv[1])
+data = path.read_bytes()
+if len(data) < 20:
+    raise SystemExit("El modelo GLB del personaje está incompleto.")
+magic, version, total = struct.unpack_from("<4sII", data, 0)
+if magic != b"glTF" or version != 2 or total != len(data):
+    raise SystemExit("El encabezado o tamaño del GLB del personaje no es válido.")
+json_size, json_type = struct.unpack_from("<II", data, 12)
+if json_type != 0x4E4F534A:
+    raise SystemExit("El primer bloque del GLB no contiene JSON.")
+gltf = json.loads(data[20:20 + json_size])
+animations = {entry.get("name") for entry in gltf.get("animations", [])}
+required = {"Idle", "Walk", "Run", "Jump", "Swim", "Use_Item"}
+if not required.issubset(animations):
+    raise SystemExit("Al GLB le faltan pistas de animación: " + repr(sorted(required - animations)))
+if not gltf.get("skins") or len(gltf["skins"][0].get("joints", [])) < 8:
+    raise SystemExit("El GLB no contiene el esqueleto esperado.")
+if gltf.get("images") or gltf.get("textures"):
+    raise SystemExit("El GLB debe usar la textura externa compatible con Luanti.")
+print("NEXORA: GLB, esqueleto y seis animaciones verificados.")
+PY
+mv "$character_model_path.tmp" "$character_model_path"
+test -s "$nexora_dir/mods/nexora_core/textures/nexora_core_classic_atlas.png"
+
 # Montar y extraer el catálogo maestro: 143 texturas PNG nativas de 16x16.
 # El paquete se divide en tres partes para que GitHub pueda guardar los datos fuente.
 palette_b64="$work/nexora_master_catalog.palette.zlib.b64"

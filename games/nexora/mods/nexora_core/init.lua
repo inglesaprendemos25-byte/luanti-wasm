@@ -17,6 +17,7 @@ dofile(modpath .. "/flora.lua")
 dofile(modpath .. "/crafting.lua")
 dofile(modpath .. "/tools.lua")
 dofile(modpath .. "/inventory.lua")
+dofile(modpath .. "/character_model.lua")
 dofile(modpath .. "/mapgen.lua")
 
 minetest.register_chatcommand("nexora_status", {
@@ -32,4 +33,4 @@ minetest.register_chatcommand("nexora_status", {
 	end
 })
 
-minetest.log("action", "[NEXORA] CORE LOADED; sistemas y catalogo de recursos cargados. Mapgen: " .. tostring(active_mapgen))
+minetest.log("action", "[NEXORA] CORE LOADED; sistemas, personaje clasico v2 y catalogo de recursos cargados. Mapgen: " .. tostring(active_mapgen))
