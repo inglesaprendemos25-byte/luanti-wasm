@@ -259,7 +259,10 @@ for index, (category, item_id) in enumerate(entries):
     out = texture_dir / f"nexora_{category}_{item_id}.png"
     out.write_bytes(b"\x89PNG\r\n\x1a\n" + b"".join(chunks))
 
-generated = list(texture_dir.glob("nexora_*.png"))
+generated = [texture_dir / f"nexora_{category}_{item_id}.png" for category, item_id in entries]
+missing = [str(path) for path in generated if not path.is_file()]
+if missing:
+    raise SystemExit("Faltan texturas generadas: " + ", ".join(missing))
 if len(generated) != 76:
     raise SystemExit(f"Se generaron {len(generated)} texturas; se esperaban 76.")
 print(f"Texturas NEXORA extraidas: {len(generated)} PNG de 16x16 px.")
