@@ -235,7 +235,36 @@ for _ in range(height):
 
 flora = flora_path.read_text(encoding="utf-8")
 catalog_text = flora.split("local catalog = {", 1)[1].split("\n}", 1)[0]
-entries = re.findall(r'^\s*\{"([^"]+)",\s*"([^"]+)",\s*"[^"]+",\s*"[^"]+",\s*\d+\},?
+entries = re.findall(r'^\s*\{"([^"]+)",\s*"([^"]+)",\s*"[^"]+",\s*"[^"]+",\s*\d+\},?$', catalog_text, re.M)
+if len(entries) != 76:
+    raise SystemExit(f"El catalogo debe tener 76 entradas; se encontraron {len(entries)}.")
+texture_dir.mkdir(parents=True, exist_ok=True)
+
+def png_chunk(kind, payload):
+    return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload) & 0xffffffff)
+
+ihdr = struct.pack(">IIBBBBB", 16, 16, 8, 3, 0, 0, 0)
+for index, (category, item_id) in enumerate(entries):
+    tile_x = (index % 10) * 16
+    tile_y = (index // 10) * 16
+    scanlines = bytearray()
+    for y in range(16):
+        scanlines.append(0)
+        scanlines.extend(rows[tile_y + y][tile_x:tile_x + 16])
+    chunks = [png_chunk(b"IHDR", ihdr), png_chunk(b"PLTE", palette)]
+    if transparency is not None:
+        chunks.append(png_chunk(b"tRNS", transparency))
+    chunks.append(png_chunk(b"IDAT", zlib.compress(bytes(scanlines), 9)))
+    chunks.append(png_chunk(b"IEND", b""))
+    out = texture_dir / f"nexora_{category}_{item_id}.png"
+    out.write_bytes(b"\x89PNG\r\n\x1a\n" + b"".join(chunks))
+
+generated = list(texture_dir.glob("nexora_*.png"))
+if len(generated) != 76:
+    raise SystemExit(f"Se generaron {len(generated)} texturas; se esperaban 76.")
+print(f"Texturas NEXORA extraidas: {len(generated)} PNG de 16x16 px.")
+PY
+
 stage=$work/stage
 site=$here/site
 rm -rf "$stage" "$site"
