@@ -13,9 +13,10 @@ end
 
 dofile(modpath .. "/hunger.lua")
 dofile(modpath .. "/nodes.lua")
+dofile(modpath .. "/flora.lua")
 dofile(modpath .. "/crafting.lua")
 dofile(modpath .. "/tools.lua")
 dofile(modpath .. "/inventory.lua")
 dofile(modpath .. "/mapgen.lua")
 
-minetest.log("action", "[NEXORA] Sistemas cargados. Mapgen activo: " .. tostring(active_mapgen))
+minetest.log("action", "[NEXORA] Sistemas y catalogo de recursos cargados. Mapgen: " .. tostring(active_mapgen))
