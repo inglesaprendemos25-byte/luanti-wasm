@@ -1,7 +1,7 @@
 # Catálogo maestro de recursos de NEXORA
 
-**Fuente principal:** `Catalogo_maestro_texturas_16x16_NEXORA.pdf` (48 páginas).  
-**Guía de clasificación:** `Elementos naturales en Minecraft (versión actual 1.21).pdf`.  
+**Fuente principal:** `Catalogo_maestro_texturas_16x16_NEXORA.pdf` (48 páginas).
+**Guía de clasificación:** `Elementos naturales en Minecraft (versión actual 1.21).pdf`.
 Todas las 143 muestras de este catálogo se conservan como texturas PNG de 16 × 16 píxeles. Las entradas se mantienen separadas por categoría, aunque un mismo tipo de recurso aparezca en más de una sección del documento (por ejemplo, caña de azúcar, bayas o lirio de agua).
 
 ## Las 13 categorías oficiales
