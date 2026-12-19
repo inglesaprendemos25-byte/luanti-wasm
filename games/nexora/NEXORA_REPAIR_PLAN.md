@@ -1,6 +1,6 @@
 # NEXORA — Plan maestro de corrección técnica
 
-**Estado:** diagnóstico basado en el código de la rama `nexora-dev` y en la captura de la partida del 19-12-2026.  
+**Estado:** diagnóstico basado en el código de la rama `nexora-dev` y en la captura de la partida del 19-12-2026.
 **Objetivo:** no volver a declarar resuelto un problema por el mero hecho de que GitHub compile o Render publique. Cada corrección debe superar las pruebas de aceptación descritas aquí.
 
 ## 1. Diagnóstico principal: el juego NEXORA no está siendo aplicado de forma verificable
