@@ -1,5 +1,5 @@
--- NEXORA CORE: terreno procedural optimizado para generacion por zonas.
--- El juego selecciona singlenode desde game.conf y NEXORA construye el terreno.
+-- NEXORA CORE: generacion procedural optimizada para cada zona.
+-- El juego selecciona singlenode; NEXORA construye terreno, arboles y vegetacion.
 
 local height_noise = minetest.get_perlin({
 	offset = 8,
@@ -21,6 +21,17 @@ local function coordinate_roll(x, z, salt)
 	return n % 100
 end
 
+local tree_types = {
+	{leaf = "nexora_core:leaves_spruce_leaves", style = "pine", height = 8},
+	{leaf = "nexora_core:leaves_acacia_leaves", style = "flat", height = 5},
+	{leaf = "nexora_core:leaves_oak_leaves", style = "round", height = 5},
+	{leaf = "nexora_core:leaves_birch_leaves", style = "round", height = 6},
+	{leaf = "nexora_core:leaves_cherry_leaves", style = "wide", height = 5},
+	{leaf = "nexora_core:leaves_jungle_leaves", style = "jungle", height = 9},
+	{leaf = "nexora_core:leaves_dark_oak_leaves", style = "dark", height = 6},
+	{leaf = "nexora_core:leaves_mangrove_leaves", style = "mangrove", height = 6},
+}
+
 minetest.register_on_generated(function(minp, maxp)
 	local vm, emin, emax = minetest.get_mapgen_object("voxelmanip")
 	if not vm or not emin or not emax then
@@ -30,17 +41,44 @@ minetest.register_on_generated(function(minp, maxp)
 
 	local area = VoxelArea:new({MinEdge = emin, MaxEdge = emax})
 	local data = vm:get_data()
-
 	local c_air = minetest.get_content_id("air")
 	local c_stone = minetest.get_content_id("nexora_core:stone")
 	local c_dirt = minetest.get_content_id("nexora_core:dirt")
 	local c_grass = minetest.get_content_id("nexora_core:grass")
 	local c_wood = minetest.get_content_id("nexora_core:wood")
-	local c_leaves = minetest.get_content_id("nexora_core:leaves")
 	local c_bush = minetest.get_content_id("nexora_core:bush")
+	local tree_ids = {}
+	for i, spec in ipairs(tree_types) do
+		tree_ids[i] = minetest.get_content_id(spec.leaf)
+	end
 
-	-- Calcula la altura una sola vez por columna. Antes se consultaba el ruido
-	-- otra vez durante la fase de vegetacion, aumentando el trabajo de cada zona.
+	local flower_names = {
+		"nexora_core:flowers_allium",
+		"nexora_core:flowers_poppy",
+		"nexora_core:flowers_cornflower",
+		"nexora_core:flowers_dandelion",
+		"nexora_core:flowers_lily_of_the_valley",
+		"nexora_core:flowers_oxeye_daisy",
+		"nexora_core:flowers_red_tulip",
+		"nexora_core:flowers_orange_tulip",
+		"nexora_core:flowers_white_tulip",
+		"nexora_core:flowers_pink_tulip",
+		"nexora_core:flowers_peony"
+	}
+	local flower_ids = {}
+	for i, name in ipairs(flower_names) do
+		flower_ids[i] = minetest.get_content_id(name)
+	end
+	local mushroom_ids = {
+		minetest.get_content_id("nexora_core:mushrooms_brown_mushroom"),
+		minetest.get_content_id("nexora_core:mushrooms_crimson_mushroom"),
+		minetest.get_content_id("nexora_core:mushrooms_warped_mushroom")
+	}
+	local c_cactus = minetest.get_content_id("nexora_core:natural_cactus")
+	local c_bamboo = minetest.get_content_id("nexora_core:plants_bamboo")
+	local c_sugar_cane = minetest.get_content_id("nexora_core:plants_sugar_cane")
+
+	-- Guardar una altura por columna evita recalcular el ruido durante la decoracion.
 	local heights = {}
 	for x = minp.x, maxp.x do
 		heights[x] = {}
@@ -67,47 +105,94 @@ minetest.register_on_generated(function(minp, maxp)
 	end
 
 	local function set_voxel(x, y, z, content_id, only_air)
-		if x < emin.x or x > emax.x
-			or y < emin.y or y > emax.y
+		if x < emin.x or x > emax.x or y < emin.y or y > emax.y
 			or z < emin.z or z > emax.z then
 			return
 		end
-
 		local index = area:index(x, y, z)
 		if not only_air or data[index] == c_air then
 			data[index] = content_id
 		end
 	end
 
-	-- La vegetacion se coloca en la zona vertical que contiene la base del
-	-- arbol. La copa puede cruzar el borde gracias al margen del VoxelManip.
+	local function build_tree(x, y, z, spec, leaf_id)
+		local top = y + spec.height
+		if spec.style == "dark" then
+			for dy = 1, spec.height do
+				for dx = 0, 1 do
+					for dz = 0, 1 do
+						set_voxel(x + dx, y + dy, z + dz, c_wood, false)
+					end
+				end
+			end
+		else
+			for dy = 1, spec.height do
+				set_voxel(x, y + dy, z, c_wood, false)
+			end
+		end
+
+		local function leaf(dx, dy, dz)
+			set_voxel(x + dx, top + dy, z + dz, leaf_id, true)
+		end
+
+		if spec.style == "pine" then
+			for layer = 1, 6 do
+				local radius = math.min(3, math.max(1, math.floor((7 - layer) / 1.5)))
+				for dx = -radius, radius do
+					for dz = -radius, radius do
+						if math.abs(dx) + math.abs(dz) <= radius + 1 then
+							leaf(dx, layer - 2, dz)
+						end
+					end
+				end
+			end
+		elseif spec.style == "flat" then
+			for dy = -1, 1 do
+				for dx = -3, 3 do
+					for dz = -2, 2 do
+						if math.abs(dx) + math.abs(dz) <= 5 then
+							leaf(dx, dy, dz)
+						end
+					end
+				end
+			end
+		else
+			local radius = spec.style == "mangrove" and 2 or 3
+			for dy = -1, 2 do
+				for dx = -radius, radius do
+					for dz = -radius, radius do
+						if dx * dx + dz * dz + (dy * 0.8)^2 <= radius * radius + 1 then
+							leaf(dx, dy, dz)
+						end
+					end
+				end
+			end
+		end
+	end
+
 	for x = minp.x + 3, maxp.x - 3 do
 		for z = minp.z + 3, maxp.z - 3 do
 			local surface_y = heights[x][z]
 			local outside_spawn_clear = math.abs(x) > 8 or math.abs(z) > 8
-
 			if outside_spawn_clear and surface_y >= minp.y and surface_y <= maxp.y then
 				local roll = coordinate_roll(x, z, 19)
-
-				if roll < 2 then
-					local trunk_height = 4 + (coordinate_roll(x, z, 7) % 2)
-					for dy = 1, trunk_height do
-						set_voxel(x, surface_y + dy, z, c_wood, false)
-					end
-
-					for dx = -2, 2 do
-						for dz = -2, 2 do
-							for dy = trunk_height - 2, trunk_height + 2 do
-								local vertical = math.abs(dy - (trunk_height - 1))
-								if math.abs(dx) + math.abs(dz) + vertical <= 4
-									and not (dx == 0 and dz == 0 and dy <= trunk_height) then
-									set_voxel(x + dx, surface_y + dy, z + dz, c_leaves, true)
-								end
-							end
-						end
-					end
-				elseif roll < 12 then
+				if roll < 4 then
+					local index = (coordinate_roll(x, z, 47) % #tree_types) + 1
+					build_tree(x, surface_y, z, tree_types[index], tree_ids[index])
+				elseif roll < 13 then
 					set_voxel(x, surface_y + 1, z, c_bush, true)
+				elseif roll < 20 then
+					local index = (coordinate_roll(x, z, 61) % #flower_ids) + 1
+					set_voxel(x, surface_y + 1, z, flower_ids[index], true)
+				elseif roll < 22 then
+					local index = (coordinate_roll(x, z, 73) % #mushroom_ids) + 1
+					set_voxel(x, surface_y + 1, z, mushroom_ids[index], true)
+				elseif roll == 22 then
+					set_voxel(x, surface_y + 1, z, c_cactus, true)
+				elseif roll == 23 then
+					set_voxel(x, surface_y + 1, z, c_bamboo, true)
+				elseif roll == 24 then
+					set_voxel(x, surface_y + 1, z, c_sugar_cane, true)
 				end
 			end
 		end
@@ -118,4 +203,4 @@ minetest.register_on_generated(function(minp, maxp)
 	vm:write_to_map()
 end)
 
-minetest.log("action", "[NEXORA] Generador optimizado listo: alturas cacheadas y vegetacion por zona.")
+minetest.log("action", "[NEXORA] Generador: arboles, arbustos, flores, hongos, cactus y cultivos por zona.")
