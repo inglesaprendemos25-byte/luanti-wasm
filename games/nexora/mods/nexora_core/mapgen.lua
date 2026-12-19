@@ -46,7 +46,7 @@ minetest.register_on_generated(function(minp, maxp)
 	local c_dirt = minetest.get_content_id("nexora_core:dirt")
 	local c_grass = minetest.get_content_id("nexora_core:grass")
 	local c_wood = minetest.get_content_id("nexora_core:wood")
-	local c_bush = minetest.get_content_id("nexora_core:bush")
+	local c_bush = minetest.get_content_id("nexora_core:shrubs_sweet_berry_bush")
 	local tree_ids = {}
 	for i, spec in ipairs(tree_types) do
 		tree_ids[i] = minetest.get_content_id(spec.leaf)
@@ -74,9 +74,16 @@ minetest.register_on_generated(function(minp, maxp)
 		minetest.get_content_id("nexora_core:mushrooms_crimson_mushroom"),
 		minetest.get_content_id("nexora_core:mushrooms_warped_mushroom")
 	}
-	local c_cactus = minetest.get_content_id("nexora_core:natural_cactus")
+	local c_cactus = minetest.get_content_id("nexora_core:other_natural_cactus")
 	local c_bamboo = minetest.get_content_id("nexora_core:plants_bamboo")
 	local c_sugar_cane = minetest.get_content_id("nexora_core:plants_sugar_cane")
+	local ore_ids = {
+		coal = minetest.get_content_id("nexora_core:mineral_ores_coal_ore"),
+		copper = minetest.get_content_id("nexora_core:mineral_ores_copper_ore"),
+		lapis = minetest.get_content_id("nexora_core:mineral_ores_lapis_lazuli_ore"),
+		diamond = minetest.get_content_id("nexora_core:mineral_ores_diamond_ore"),
+		emerald = minetest.get_content_id("nexora_core:mineral_ores_emerald_ore"),
+	}
 
 	-- Guardar una altura por columna evita recalcular el ruido durante la decoracion.
 	local heights = {}
@@ -92,7 +99,23 @@ minetest.register_on_generated(function(minp, maxp)
 			for y = minp.y, maxp.y do
 				local index = area:index(x, y, z)
 				if y < surface_y - 3 then
-					data[index] = c_stone
+					-- Menas distribuidas en profundidad con una semilla determinista por bloque.
+					local ore_seed = (x * 73856093 + y * 19349663 + z * 83492791 + 17 * 1442695041) % 2147483647
+					ore_seed = (ore_seed * 48271) % 2147483647
+					local ore_roll = ore_seed % 10000
+					if ore_roll < 22 then
+						data[index] = ore_ids.coal
+					elseif ore_roll < 40 then
+						data[index] = ore_ids.copper
+					elseif ore_roll < 44 then
+						data[index] = ore_ids.lapis
+					elseif ore_roll < 47 then
+						data[index] = ore_ids.diamond
+					elseif ore_roll < 48 then
+						data[index] = ore_ids.emerald
+					else
+						data[index] = c_stone
+					end
 				elseif y < surface_y then
 					data[index] = c_dirt
 				elseif y == surface_y then
