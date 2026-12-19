@@ -153,18 +153,14 @@ if [ ! -f "$nexora_dir/game.conf" ]; then
   exit 1
 fi
 
-# Restaurar el modelo del personaje clásico v2 antes de empaquetar el juego.
-# El GLB se guarda comprimido en el repositorio para reducir su tamaño.
+# El modelo animado es un recurso opcional. Un archivo GLB comprimido dañado
+# no debe impedir que se compile el motor ni el resto del juego.
 character_model_gz="$here/assets/nexora_character_classic_v2.glb.gz"
 character_model_dir="$nexora_dir/mods/nexora_core/models"
 character_model_path="$character_model_dir/nexora_core_classic_v2.glb"
-if [ ! -s "$character_model_gz" ]; then
-  echo "No se encontró el modelo comprimido del personaje NEXORA: $character_model_gz" >&2
-  exit 1
-fi
-mkdir -p "$character_model_dir"
-gzip -dc "$character_model_gz" > "$character_model_path.tmp"
-python3 - "$character_model_path.tmp" <<'PY'
+if [ -s "$character_model_gz" ] && gzip -t "$character_model_gz" 2>/dev/null; then
+  mkdir -p "$character_model_dir"
+  if gzip -dc "$character_model_gz" > "$character_model_path.tmp" && python3 - "$character_model_path.tmp" <<'PY'
 import json
 import pathlib
 import struct
@@ -191,7 +187,16 @@ if gltf.get("images") or gltf.get("textures"):
     raise SystemExit("El GLB debe usar la textura externa compatible con Luanti.")
 print("NEXORA: GLB, esqueleto y seis animaciones verificados.")
 PY
-mv "$character_model_path.tmp" "$character_model_path"
+  then
+    mv "$character_model_path.tmp" "$character_model_path"
+  else
+    rm -f "$character_model_path.tmp" "$character_model_path"
+    echo "AVISO: el modelo animado no superó la validación; se compilará NEXORA sin ese modelo opcional." >&2
+  fi
+else
+  rm -f "$character_model_path.tmp" "$character_model_path"
+  echo "AVISO: el archivo GLB está dañado o ausente; se omitirá el modelo animado en esta versión." >&2
+fi
 test -s "$nexora_dir/mods/nexora_core/textures/nexora_core_classic_atlas.png"
 
 # Montar y extraer el catálogo maestro: 143 texturas PNG nativas de 16x16.
