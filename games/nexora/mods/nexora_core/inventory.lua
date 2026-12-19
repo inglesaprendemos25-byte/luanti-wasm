@@ -81,7 +81,7 @@ local function move_to_safe_spawn(player, restore_health, create_platform)
 		end
 
 		-- La migracion solo se marca como hecha cuando la posicion ya se fijo.
-		current:get_meta():set_int("nexora_safe_spawn_v3", 1)
+		current:get_meta():set_int("nexora_safe_spawn_v4", 1)
 		minetest.log("action", "[NEXORA] Aparicion segura completada para " .. player_name)
 	end)
 end
@@ -91,9 +91,9 @@ minetest.register_on_joinplayer(function(player)
 	player:set_properties({hp_max = 20})
 
 	-- Limpia una sola vez los objetos que quedaron guardados de pruebas anteriores.
-	if meta:get_int("nexora_empty_start_v3") ~= 1 then
+	if meta:get_int("nexora_empty_start_v4") ~= 1 then
 		if clear_initial_inventory(player) then
-			meta:set_int("nexora_empty_start_v3", 1)
+			meta:set_int("nexora_empty_start_v4", 1)
 		end
 	end
 
@@ -102,7 +102,7 @@ minetest.register_on_joinplayer(function(player)
 	end
 
 	-- Reintenta en la siguiente entrada si la carga anterior no termino.
-	if meta:get_int("nexora_safe_spawn_v3") ~= 1 then
+	if meta:get_int("nexora_safe_spawn_v4") ~= 1 then
 		move_to_safe_spawn(player, true, true)
 	end
 end)
