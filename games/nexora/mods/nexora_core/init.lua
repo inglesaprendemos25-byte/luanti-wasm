@@ -3,6 +3,11 @@
 -- Cargador principal de sistemas
 -- =================================
 
+-- Forzar reglas de supervivencia NEXORA tambien como respaldo para mundos antiguos.
+-- game.conf/minetest.conf establecen estos valores antes de crear mundos nuevos.
+minetest.settings:set_bool("enable_damage", true)
+minetest.settings:set_bool("creative_mode", false)
+
 local modpath = minetest.get_modpath(minetest.get_current_modname() or "nexora_core")
 local active_mapgen = minetest.get_mapgen_setting("mg_name")
 

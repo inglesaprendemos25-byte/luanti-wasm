@@ -1,12 +1,24 @@
 -- NEXORA CORE: inventario inicial vacio, salud y aparicion segura.
+-- La posicion de un jugador Luanti corresponde a sus pies, no al centro del cuerpo.
 
 local modname = minetest.get_current_modname() or "nexora_core"
 
--- En Luanti la posicion del jugador es el centro del cuerpo.
--- Con el cesped en Y=6 (superficie superior Y=7), Y=8.5 lo deja encima.
-local SPAWN_POS = {x = 0, y = 8.5, z = 0}
+-- El suelo superior de la plataforma esta en Y=7. El jugador aparece con los pies
+-- sobre esa superficie para evitar una caida inicial de 1.5 nodos.
+local SPAWN_POS = {x = 0, y = 7.0, z = 0}
 local SPAWN_MIN = {x = -8, y = 0, z = -8}
 local SPAWN_MAX = {x = 8, y = 24, z = 8}
+
+local function stop_player_motion(player)
+	-- ObjectRef:set_velocity es solo para Lua entities; en jugadores no funciona.
+	-- add_velocity si admite jugadores, por eso compensamos la velocidad actual.
+	local velocity = player:get_velocity() or {x = 0, y = 0, z = 0}
+	player:add_velocity({
+		x = -(velocity.x or 0),
+		y = -(velocity.y or 0),
+		z = -(velocity.z or 0),
+	})
+end
 
 local function prepare_spawn_platform()
 	for x = -6, 6 do
@@ -15,8 +27,7 @@ local function prepare_spawn_platform()
 			minetest.set_node({x = x, y = 5, z = z}, {name = modname .. ":dirt"})
 			minetest.set_node({x = x, y = 6, z = z}, {name = modname .. ":grass"})
 
-			-- Solo se despeja el area durante la primera migracion.
-			-- Al reaparecer no se destruyen construcciones del jugador.
+			-- Solo se despeja el area durante la migracion inicial.
 			for y = 7, 20 do
 				minetest.set_node({x = x, y = y, z = z}, {name = "air"})
 			end
@@ -34,7 +45,7 @@ local function clear_initial_inventory(player)
 		return false
 	end
 
-	inv:set_size("main", 32)
+	inv:set_size("main", 36)
 	inv:set_list("main", {})
 
 	if inv:get_size("craft") > 0 then
@@ -51,12 +62,13 @@ end
 
 local function move_to_safe_spawn(player, restore_health, create_platform)
 	local player_name = player:get_player_name()
+	local completed = false
 
-	player:set_velocity({x = 0, y = 0, z = 0})
+	stop_player_motion(player)
 	player:set_physics_override({gravity = 0})
 
 	minetest.emerge_area(SPAWN_MIN, SPAWN_MAX, function(_, _, calls_remaining)
-		if calls_remaining ~= 0 then
+		if calls_remaining ~= 0 or completed then
 			return
 		end
 
@@ -70,19 +82,34 @@ local function move_to_safe_spawn(player, restore_health, create_platform)
 		end
 
 		current:set_pos(SPAWN_POS)
-		current:set_velocity({x = 0, y = 0, z = 0})
+		stop_player_motion(current)
 		current:set_physics_override({gravity = 1})
 		current:set_properties({hp_max = 20})
 
 		if restore_health then
-			current:set_hp(20, {type = "set_hp", from = "mod"})
+			current:set_hp(20, {type = "set_hp", custom_type = modname .. ":safe_spawn"})
 			current:get_meta():set_int("nexora_hunger", 20)
 			current:get_meta():set_int("nexora_hunger_initialized", 1)
+			current:get_meta():set_float("nexora_hunger_elapsed", 0)
+			current:get_meta():set_float("nexora_starvation_elapsed", 0)
 		end
 
-		-- La migracion solo se marca como hecha cuando la posicion ya se fijo.
-		current:get_meta():set_int("nexora_safe_spawn_v4", 1)
-		minetest.log("action", "[NEXORA] Aparicion segura completada para " .. player_name)
+		current:get_meta():set_int("nexora_safe_spawn_v5", 1)
+		completed = true
+		minetest.log("action", "[NEXORA] Aparicion segura v5 completada para " .. player_name)
+	end)
+
+	-- Evita dejar al jugador con gravedad cero si el area no termina de emerger.
+	minetest.after(12, function()
+		if completed then
+			return
+		end
+		local current = minetest.get_player_by_name(player_name)
+		if current then
+			stop_player_motion(current)
+			current:set_physics_override({gravity = 1})
+			minetest.log("error", "[NEXORA] Tiempo de espera al cargar aparicion de " .. player_name .. "; gravedad restaurada.")
+		end
 	end)
 end
 
@@ -90,27 +117,33 @@ minetest.register_on_joinplayer(function(player)
 	local meta = player:get_meta()
 	player:set_properties({hp_max = 20})
 
-	-- Limpia una sola vez los objetos que quedaron guardados de pruebas anteriores.
+	if player.hud_set_hotbar_itemcount then
+		player:hud_set_hotbar_itemcount(9)
+	end
+
+	-- Actualiza el tamano para jugadores existentes sin borrar sus objetos.
+	local inv = player:get_inventory()
+	if inv then
+		inv:set_size("main", 36)
+	end
+
+	-- Limpia objetos antiguos una sola vez, conservando la regla de inventario inicial vacio.
 	if meta:get_int("nexora_empty_start_v4") ~= 1 then
 		if clear_initial_inventory(player) then
 			meta:set_int("nexora_empty_start_v4", 1)
 		end
 	end
 
-	if player.hud_set_hotbar_itemcount then
-		player:hud_set_hotbar_itemcount(9)
-	end
-
-	-- Reintenta en la siguiente entrada si la carga anterior no termino.
-	if meta:get_int("nexora_safe_spawn_v4") ~= 1 then
+	-- v5 corrige la coordenada de los pies. Migra tambien a jugadores ya existentes.
+	if meta:get_int("nexora_safe_spawn_v5") ~= 1 then
 		move_to_safe_spawn(player, true, true)
 	end
 end)
 
 minetest.register_on_respawnplayer(function(player)
-	-- Reutiliza la plataforma: no borra casas ni bloques colocados por el jugador.
+	-- Reutiliza la plataforma: no borra casas ni bloques del jugador.
 	move_to_safe_spawn(player, true, false)
 	return true
 end)
 
-minetest.log("action", "[NEXORA] Inventario inicial y aparicion segura v3 cargados.")
+minetest.log("action", "[NEXORA] Inventario de 36 espacios y aparicion segura v5 cargados.")
