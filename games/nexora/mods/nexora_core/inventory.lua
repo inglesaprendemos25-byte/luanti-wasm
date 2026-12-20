@@ -3,9 +3,9 @@
 
 local modname = minetest.get_current_modname() or "nexora_core"
 
--- El suelo superior de la plataforma esta en Y=7. El jugador aparece con los pies
--- sobre esa superficie para evitar una caida inicial de 1.5 nodos.
-local SPAWN_POS = {x = 0, y = 7.0, z = 0}
+-- El nodo de cesped esta centrado en Y=6 y su cara superior esta en Y=6.5.
+-- El jugador aparece con los pies justo sobre esa cara superior.
+local SPAWN_POS = {x = 0, y = 6.5, z = 0}
 local SPAWN_MIN = {x = -8, y = 0, z = -8}
 local SPAWN_MAX = {x = 8, y = 24, z = 8}
 
