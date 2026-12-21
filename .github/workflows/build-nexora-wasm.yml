@@ -7,7 +7,7 @@ on:
       - nexora-dev
 
 concurrency:
-  group: nexora-web-${{ github.ref }}
+  group: nexora-web-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,6 +24,7 @@ jobs:
         run: chmod +x build.sh && ./build.sh
 
       - name: Verify packaged NEXORA survival files
+        shell: bash
         run: |
           set -euo pipefail
           test -s wasmgame/site/index.html
@@ -34,69 +35,16 @@ jobs:
           test -s wasmgame/site/engine/packs/nexora.pack
           test -s wasmgame/site/_headers
           test -s wasmgame/site/nexora-version.txt
-          grep -q "$GITHUB_SHA" wasmgame/site/nexora-version.txt
-          grep -q "NEXORA | Mundo abierto" wasmgame/site/index.html
+          grep -Fqx "commit=$GITHUB_SHA" wasmgame/site/nexora-version.txt
+          grep -Fq "NEXORA | Mundo abierto" wasmgame/site/index.html
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/game.conf' > /tmp/nexora-game.conf
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/hunger.lua' > /tmp/nexora-hunger.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/inventory.lua' > /tmp/nexora-inventory.lua
-          grep -q '^disable_settings = enable_damage,creative_mode
-
-      - name: Upload NEXORA website artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexora-web
-          path: |
-            wasmgame/site/**
-          if-no-files-found: error
-
-      - name: Deploy prebuilt website to Netlify
-        working-directory: wasmgame
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-        run: |
-          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ] || [ -z "${NETLIFY_SITE_ID:-}" ]; then
-            echo "Netlify deploy skipped: add NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID to GitHub Actions secrets."
-            exit 0
-          fi
-          npx --yes netlify-cli@latest deploy \
-            --prod \
-            --no-build \
-            --dir=site \
-            --site="$NETLIFY_SITE_ID" \
-            --auth="$NETLIFY_AUTH_TOKEN" \
-            --message="NEXORA $GITHUB_SHA"
- /tmp/nexora-game.conf
-          grep -q '^disabled_settings = !enable_damage,creative_mode
-
-      - name: Upload NEXORA website artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexora-web
-          path: |
-            wasmgame/site/**
-          if-no-files-found: error
-
-      - name: Deploy prebuilt website to Netlify
-        working-directory: wasmgame
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-        run: |
-          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ] || [ -z "${NETLIFY_SITE_ID:-}" ]; then
-            echo "Netlify deploy skipped: add NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID to GitHub Actions secrets."
-            exit 0
-          fi
-          npx --yes netlify-cli@latest deploy \
-            --prod \
-            --no-build \
-            --dir=site \
-            --site="$NETLIFY_SITE_ID" \
-            --auth="$NETLIFY_AUTH_TOKEN" \
-            --message="NEXORA $GITHUB_SHA"
- /tmp/nexora-game.conf
-          grep -q 'item = MAX_HUNGER' /tmp/nexora-hunger.lua
-          grep -q 'SAFE_SPAWN_VERSION = 6' /tmp/nexora-inventory.lua
+          grep -Fqx 'disable_settings = enable_damage,creative_mode' /tmp/nexora-game.conf
+          grep -Fqx 'disabled_settings = !enable_damage,creative_mode' /tmp/nexora-game.conf
+          grep -Fq 'number = value' /tmp/nexora-hunger.lua
+          grep -Fq 'item = MAX_HUNGER' /tmp/nexora-hunger.lua
+          grep -Fq 'SAFE_SPAWN_VERSION = 6' /tmp/nexora-inventory.lua
           echo "NEXORA web bundle, survival configuration and all three packs verified."
 
       - name: Upload NEXORA website artifact
@@ -110,10 +58,10 @@ jobs:
       - name: Deploy prebuilt website to Netlify
         working-directory: wasmgame
         env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          NETLIFY_AUTH_TOKEN: \${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: \${{ secrets.NETLIFY_SITE_ID }}
         run: |
-          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ] || [ -z "${NETLIFY_SITE_ID:-}" ]; then
+          if [ -z "\${NETLIFY_AUTH_TOKEN:-}" ] || [ -z "\${NETLIFY_SITE_ID:-}" ]; then
             echo "Netlify deploy skipped: add NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID to GitHub Actions secrets."
             exit 0
           fi
