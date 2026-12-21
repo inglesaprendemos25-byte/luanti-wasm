@@ -1,7 +1,7 @@
 # NEXORA SURVIVAL — Fase 1
 
 ## Correcciones
-- Bloquea las opciones de daño y modo creativo con disabled_options; el mod fuerza enable_damage=true y creative_mode=false.
+- Usa disable_settings en game.conf para ocultar los controles de daño y modo creativo; minetest.conf y el mod fijan enable_damage=true y creative_mode=false.
 - Reemplaza el texto de hambre por una barra statbar de 10 iconos completos: el HUD usa 20 medias texturas para representar 20 puntos de hambre.
 - Mantiene el hambre en PlayerMetaData y conserva el tiempo parcial entre desconexiones.
 - Reduce el hambre en 1 punto cada 60 segundos.
