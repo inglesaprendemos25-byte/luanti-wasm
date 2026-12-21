@@ -33,6 +33,8 @@ jobs:
           test -s wasmgame/site/engine/packs/certs.pack
           test -s wasmgame/site/engine/packs/nexora.pack
           test -s wasmgame/site/_headers
+          test -s wasmgame/site/nexora-version.txt
+          grep -q "$GITHUB_SHA" wasmgame/site/nexora-version.txt
           grep -q "NEXORA | Mundo abierto" wasmgame/site/index.html
           echo "NEXORA web bundle and all three packs are present."
 
