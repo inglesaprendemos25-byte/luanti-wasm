@@ -132,6 +132,17 @@ local function reset_player_survival(player)
 	update_hunger_hud(player)
 end
 
+-- La reaparicion y la migracion de spawn llaman a esta funcion despues de
+-- colocar al jugador en el punto seguro. Mantiene juntos hambre, temporizadores
+-- y HUD para evitar que dos callbacks reinicien el estado en momentos distintos.
+function api.reset_survival(player)
+	if not player or not player:is_player() then
+		return false
+	end
+	reset_player_survival(player)
+	return true
+end
+
 minetest.register_on_joinplayer(function(player)
 	local meta = player:get_meta()
 	local name = player:get_player_name()
@@ -142,10 +153,6 @@ minetest.register_on_joinplayer(function(player)
 	regen_elapsed[name] = 0
 	save_elapsed[name] = 0
 	update_hunger_hud(player)
-end)
-
-minetest.register_on_respawnplayer(function(player)
-	reset_player_survival(player)
 end)
 
 minetest.register_on_leaveplayer(function(player)
