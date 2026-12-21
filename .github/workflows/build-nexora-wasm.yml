@@ -7,7 +7,7 @@ on:
       - nexora-dev
 
 concurrency:
-  group: nexora-web-\${{ github.ref }}
+  group: nexora-web-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -58,17 +58,11 @@ jobs:
       - name: Deploy prebuilt website to Netlify
         working-directory: wasmgame
         env:
-          NETLIFY_AUTH_TOKEN: \${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: \${{ secrets.NETLIFY_SITE_ID }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
         run: |
-          if [ -z "\${NETLIFY_AUTH_TOKEN:-}" ] || [ -z "\${NETLIFY_SITE_ID:-}" ]; then
+          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ] || [ -z "${NETLIFY_SITE_ID:-}" ]; then
             echo "Netlify deploy skipped: add NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID to GitHub Actions secrets."
             exit 0
           fi
-          npx --yes netlify-cli@latest deploy \
-            --prod \
-            --no-build \
-            --dir=site \
-            --site="$NETLIFY_SITE_ID" \
-            --auth="$NETLIFY_AUTH_TOKEN" \
-            --message="NEXORA $GITHUB_SHA"
+          npx --yes netlify-cli@latest deploy --prod --no-build --dir=site --site="$NETLIFY_SITE_ID" --auth="$NETLIFY_AUTH_TOKEN" --message="NEXORA $GITHUB_SHA"
