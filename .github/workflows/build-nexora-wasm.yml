@@ -6,6 +6,10 @@ on:
     branches:
       - nexora-dev
 
+concurrency:
+  group: nexora-web-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-wasm:
     runs-on: ubuntu-latest
@@ -19,10 +23,41 @@ jobs:
         working-directory: wasmgame
         run: chmod +x build.sh && ./build.sh
 
-      - name: Upload NEXORA website
+      - name: Verify packaged NEXORA survival files
+        run: |
+          set -euo pipefail
+          test -s wasmgame/site/index.html
+          test -s wasmgame/site/engine/luanti.js
+          test -s wasmgame/site/engine/luanti.wasm
+          test -s wasmgame/site/engine/packs/base.pack
+          test -s wasmgame/site/engine/packs/certs.pack
+          test -s wasmgame/site/engine/packs/nexora.pack
+          test -s wasmgame/site/_headers
+          grep -q "NEXORA | Mundo abierto" wasmgame/site/index.html
+          echo "NEXORA web bundle and all three packs are present."
+
+      - name: Upload NEXORA website artifact
         uses: actions/upload-artifact@v4
         with:
           name: nexora-web
           path: |
             wasmgame/site/**
           if-no-files-found: error
+
+      - name: Deploy prebuilt website to Netlify
+        working-directory: wasmgame
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ] || [ -z "${NETLIFY_SITE_ID:-}" ]; then
+            echo "Netlify deploy skipped: add NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID to GitHub Actions secrets."
+            exit 0
+          fi
+          npx --yes netlify-cli@latest deploy \
+            --prod \
+            --no-build \
+            --dir=site \
+            --site="$NETLIFY_SITE_ID" \
+            --auth="$NETLIFY_AUTH_TOKEN" \
+            --message="NEXORA $GITHUB_SHA"
