@@ -55,6 +55,18 @@ jobs:
             wasmgame/site/**
           if-no-files-found: error
 
+      - name: Deploy prebuilt website to Cloudflare Workers Static Assets
+        if: github.ref == 'refs/heads/nexora-dev'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "Cloudflare deploy skipped: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to GitHub Actions secrets."
+            exit 0
+          fi
+          npx --yes wrangler@4 deploy --config wrangler.jsonc
+
       - name: Deploy prebuilt website to Netlify
         working-directory: wasmgame
         env:
