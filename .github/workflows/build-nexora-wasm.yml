@@ -65,7 +65,8 @@ jobs:
           grep -Fq 'nexora_water.png' /tmp/nexora-nodes.lua
           grep -Fq 'nexora_spawn_well_v1' /tmp/nexora-inventory.lua
           grep -Fq 'SAFE_SPAWN_VERSION = 7' /tmp/nexora-inventory.lua
-          grep -q 'luanti/games/nexora/mods/nexora_core/textures/nexora_water.png' wasmgame/site/engine/packs/nexora.pack
+          tar --zstd -tf wasmgame/site/engine/packs/nexora.pack > /tmp/nexora-pack-contents.txt
+          grep -Fq 'luanti/games/nexora/mods/nexora_core/textures/nexora_water.png' /tmp/nexora-pack-contents.txt
           echo "NEXORA HTML bundle and survival systems verified."
 
       - name: Upload NEXORA website artifact
