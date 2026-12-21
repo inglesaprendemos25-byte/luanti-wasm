@@ -91,4 +91,82 @@ minetest.register_node(modname .. ":bush", {
 	drop = modname .. ":berries"
 })
 
+
+-- Agua de NEXORA: fuente y corriente para beber y rellenar cantimploras.
+local function water_rightclick(pos, node, clicker, itemstack)
+	if not clicker or not clicker:is_player() then return itemstack end
+	if itemstack and itemstack:get_name() == modname .. ":canteen_empty" then
+		itemstack:set_name(modname .. ":canteen_water")
+		itemstack:get_meta():set_int("charges", 3)
+		minetest.chat_send_player(clicker:get_player_name(), "Cantimplora rellenada: 3 usos.")
+		return itemstack
+	end
+
+	local survival_api = _G.nexora_core_api
+	if survival_api and survival_api.add_hydration then
+		if survival_api.add_hydration(clicker, 4) then
+			minetest.chat_send_player(clicker:get_player_name(), "Has bebido agua: +4 de hidratacion.")
+		else
+			minetest.chat_send_player(clicker:get_player_name(), "Tu hidratacion ya esta completa.")
+		end
+	end
+	return itemstack
+end
+
+local water_source = modname .. ":water_source"
+local water_flowing = modname .. ":water_flowing"
+
+minetest.register_node(water_flowing, {
+	description = "Agua NEXORA en movimiento",
+	drawtype = "flowingliquid",
+	tiles = {"nexora_water.png"},
+	special_tiles = {
+		{name = "nexora_water.png", backface_culling = false},
+		{name = "nexora_water.png", backface_culling = true},
+	},
+	use_texture_alpha = "blend",
+	paramtype = "light",
+	paramtype2 = "flowingliquid",
+	walkable = false,
+	pointable = true,
+	diggable = false,
+	buildable_to = true,
+	drop = "",
+	liquidtype = "flowing",
+	liquid_alternative_flowing = water_flowing,
+	liquid_alternative_source = water_source,
+	liquid_viscosity = 1,
+	liquid_range = 8,
+	liquid_move_physics = true,
+	post_effect_color = {a = 85, r = 35, g = 115, b = 190},
+	groups = {water = 3, liquid = 3, not_in_creative_inventory = 1},
+	on_rightclick = water_rightclick,
+})
+
+minetest.register_node(water_source, {
+	description = "Agua NEXORA",
+	drawtype = "liquid",
+	tiles = {"nexora_water.png"},
+	special_tiles = {
+		{name = "nexora_water.png", backface_culling = false},
+	},
+	use_texture_alpha = "blend",
+	paramtype = "light",
+	walkable = false,
+	pointable = true,
+	diggable = false,
+	buildable_to = true,
+	drop = "",
+	liquidtype = "source",
+	liquid_alternative_flowing = water_flowing,
+	liquid_alternative_source = water_source,
+	liquid_viscosity = 1,
+	liquid_range = 8,
+	liquid_renewable = true,
+	liquid_move_physics = true,
+	post_effect_color = {a = 85, r = 35, g = 115, b = 190},
+	groups = {water = 3, liquid = 3},
+	on_rightclick = water_rightclick,
+})
+
 minetest.log("action", "[NEXORA] Bloques y vegetacion registrados.")
