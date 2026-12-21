@@ -9,6 +9,7 @@ local SPAWN_POS = {x = 0, y = 6.5, z = 0}
 local EMPTY_START_VERSION = 4
 local SAFE_SPAWN_VERSION = 7
 local spawn_requests = {}
+local spawn_well_pending = {}
 local spawn_request_serial = 0
 local SPAWN_MIN = {x = -8, y = 0, z = -8}
 local SPAWN_MAX = {x = 8, y = 24, z = 8}
@@ -64,6 +65,36 @@ local function clear_initial_inventory(player)
 	return true
 end
 
+
+local function build_spawn_water_well(player)
+	if player:get_meta():get_int("nexora_spawn_well_v1") == 1 then return end
+	for x = 4, 6 do
+		for z = -1, 1 do
+			minetest.set_node({x = x, y = 5, z = z}, {name = modname .. ":stone"})
+			if x == 5 and z == 0 then
+				minetest.set_node({x = x, y = 6, z = z}, {name = modname .. ":water_source"})
+			else
+				minetest.set_node({x = x, y = 6, z = z}, {name = modname .. ":stone"})
+			end
+		end
+	end
+	player:get_meta():set_int("nexora_spawn_well_v1", 1)
+end
+
+local function ensure_spawn_water_well(player)
+	local name = player:get_player_name()
+	if player:get_meta():get_int("nexora_spawn_well_v1") == 1 or spawn_well_pending[name] then
+		return
+	end
+	spawn_well_pending[name] = true
+	minetest.emerge_area(SPAWN_MIN, SPAWN_MAX, function(_, _, calls_remaining)
+		if calls_remaining ~= 0 then return end
+		spawn_well_pending[name] = nil
+		local current = minetest.get_player_by_name(name)
+		if current then build_spawn_water_well(current) end
+	end)
+end
+
 local function move_to_safe_spawn(player, restore_health, create_platform, clear_inventory_after)
 	local player_name = player:get_player_name()
 	local survival_api = _G.nexora_core_api
@@ -104,22 +135,7 @@ local function move_to_safe_spawn(player, restore_health, create_platform, clear
 		if create_platform then
 			prepare_spawn_platform()
 		end
-
-		-- Pozo seguro de la Capital: se construye una sola vez sin reiniciar
-		-- el terreno ni borrar construcciones de jugadores que ya existen.
-		if current:get_meta():get_int("nexora_spawn_well_v1") ~= 1 then
-			for x = 4, 6 do
-				for z = -1, 1 do
-					minetest.set_node({x = x, y = 5, z = z}, {name = modname .. ":stone"})
-					if x == 5 and z == 0 then
-						minetest.set_node({x = x, y = 6, z = z}, {name = modname .. ":water_source"})
-					else
-						minetest.set_node({x = x, y = 6, z = z}, {name = modname .. ":stone"})
-					end
-				end
-			end
-			current:get_meta():set_int("nexora_spawn_well_v1", 1)
-		end
+		build_spawn_water_well(current)
 
 		current:set_pos(target_pos)
 		stop_player_motion(current)
@@ -166,6 +182,7 @@ end)
 
 minetest.register_on_joinplayer(function(player)
 	local meta = player:get_meta()
+	ensure_spawn_water_well(player)
 	player:set_properties({hp_max = 20})
 
 	if player.hud_set_hotbar_itemcount then
@@ -190,7 +207,7 @@ minetest.register_on_joinplayer(function(player)
 	-- para no borrar construcciones cercanas al spawn.
 	if meta:get_int("nexora_safe_spawn_v" .. SAFE_SPAWN_VERSION) ~= 1 then
 		local has_previous_platform = meta:get_int("nexora_safe_spawn_v6") == 1
-		move_to_safe_spawn(player, true, not has_previous_platform)
+		move_to_safe_spawn(player, true, not has_previous_platform, false)
 	end
 end)
 
