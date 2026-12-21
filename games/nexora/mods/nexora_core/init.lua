@@ -31,9 +31,14 @@ minetest.register_chatcommand("nexora_status", {
 	privs = {},
 	func = function(name)
 		local player = minetest.get_player_by_name(name)
-		local hunger = player and player:get_meta():get_int("nexora_hunger") or -1
+		local api = _G.nexora_core_api
+		local hunger = player and api and api.get_hunger and api.get_hunger(player) or -1
+		local hydration = player and api and api.get_hydration and api.get_hydration(player) or -1
+		local energy = player and api and api.get_energy and api.get_energy(player) or -1
 		local message = "NEXORA CORE activo | mapgen=" .. tostring(minetest.get_mapgen_setting("mg_name")) ..
-			" | hambre=" .. tostring(hunger) .. "/20 | modulo=" .. tostring(minetest.get_modpath("nexora_core") ~= nil)
+			" | hambre=" .. tostring(hunger) .. "/20 | sed=" .. tostring(hydration) ..
+			"/20 | energia=" .. tostring(energy) .. "/100 | modulo=" ..
+			tostring(minetest.get_modpath("nexora_core") ~= nil)
 		return true, message
 	end
 })
