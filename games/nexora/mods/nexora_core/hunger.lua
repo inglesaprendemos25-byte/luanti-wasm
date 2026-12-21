@@ -4,11 +4,7 @@
 
 local modname = minetest.get_current_modname() or "nexora_core"
 local MAX_HUNGER = 20
-local HUNGER_ICONS = 10
-
-local function hunger_icon_count(value)
-	return math.ceil(value / 2)
-end
+-- El statbar usa medias texturas: 20 puntos equivalen a 10 iconos completos.
 local HUNGER_INTERVAL = 60
 local STARVATION_INTERVAL = 8
 local REGEN_THRESHOLD = 18
@@ -49,18 +45,18 @@ local function update_hunger_hud(player)
 	local id = hunger_hud[name]
 
 	if id and player:hud_get(id) then
-		player:hud_change(id, "number", hunger_icon_count(value))
+		player:hud_change(id, "number", value)
 	else
 		hunger_hud[name] = player:hud_add({
 			hud_elem_type = "statbar",
 			position = {x = 0.5, y = 1},
-			offset = {x = 25, y = -(48 + 24 + 40)},
+			offset = {x = -90, y = -(48 + 24 + 40)},
 			alignment = {x = 0, y = 0},
 			direction = 0,
 			text = HUNGER_FULL_TEXTURE,
 			text2 = HUNGER_EMPTY_TEXTURE,
-			number = hunger_icon_count(value),
-			item = HUNGER_ICONS,
+			number = value,
+			item = MAX_HUNGER,
 			size = {x = 18, y = 18},
 			z_index = 1,
 			name = "NEXORA Hunger",
