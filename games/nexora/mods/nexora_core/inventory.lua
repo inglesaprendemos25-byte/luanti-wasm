@@ -146,8 +146,11 @@ minetest.register_on_joinplayer(function(player)
 	end
 
 	-- v7 vuelve a aplicar la aparicion segura tras corregir la espera de carga.
+	-- Si el jugador ya completo la migracion v6, conserva su plataforma existente
+	-- para no borrar construcciones cercanas al spawn.
 	if meta:get_int("nexora_safe_spawn_v" .. SAFE_SPAWN_VERSION) ~= 1 then
-		move_to_safe_spawn(player, true, true)
+		local has_previous_platform = meta:get_int("nexora_safe_spawn_v6") == 1
+		move_to_safe_spawn(player, true, not has_previous_platform)
 	end
 end)
 
