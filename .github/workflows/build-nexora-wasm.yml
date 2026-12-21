@@ -37,6 +37,9 @@ jobs:
           test -s wasmgame/site/engine/packs/certs.pack
           test -s wasmgame/site/engine/packs/nexora.pack
           test -s wasmgame/site/_headers
+          test -s wasmgame/site/coi-serviceworker.js
+          test -s wasmgame/site/coi-serviceworker.LICENSE.txt
+          grep -Fq 'coi-serviceworker.js' wasmgame/site/index.html
           test -s wasmgame/site/nexora-version.txt
           grep -Fqx "commit=$GITHUB_SHA" wasmgame/site/nexora-version.txt
           grep -Fq "NEXORA | Mundo abierto" wasmgame/site/index.html

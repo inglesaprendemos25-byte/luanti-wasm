@@ -335,6 +335,15 @@ cp "$work/minetest-wasm/static/worker.js" "$site/engine/worker.js"
 cp "$work/minetest-wasm/static/lockworker.js" "$site/engine/lockworker.js"
 cp "$here/luanti.js" "$here/luanti.wasm" "$site/engine/"
 
+# GitHub Pages no permite configurar cabeceras HTTP personalizadas. Este
+# Service Worker añade COOP/COEP en el navegador para habilitar SharedArrayBuffer.
+if [ ! -s "$here/coi-serviceworker.js" ] || [ ! -s "$here/coi-serviceworker.LICENSE.txt" ]; then
+  echo "Falta el Service Worker de aislamiento o su licencia MIT." >&2
+  exit 1
+fi
+cp "$here/coi-serviceworker.js" "$site/coi-serviceworker.js"
+cp "$here/coi-serviceworker.LICENSE.txt" "$site/coi-serviceworker.LICENSE.txt"
+
 # Ajustar referencias de recursos y aplicar la identidad NEXORA sin modificar el motor.
 sed -i "s/%__RELEASE_UUID__%/engine/g" "$site/index.html" "$site/engine/launcher.js"
 python3 - "$site/index.html" <<'PY'
@@ -469,6 +478,11 @@ style = r"""
       }
     </style>
 """
+head_match = re.search(r'<head\\b[^>]*>', html, re.I)
+if not head_match:
+    raise SystemExit("No se encontro <head> para instalar el Service Worker de aislamiento.")
+coi_script = '    <script src="./coi-serviceworker.js"></script>\\n'
+html = html[:head_match.end()] + '\\n' + coi_script + html[head_match.end():]
 html = html.replace('</head>', style + '\n  </head>', 1)
 html = html.replace(
     '<button id="launch" style="width: 300px; height: 50px; font-size: 20pt;">ENTRAR A NEXORA</button>',
