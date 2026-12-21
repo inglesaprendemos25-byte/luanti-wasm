@@ -182,7 +182,6 @@ end)
 
 minetest.register_on_joinplayer(function(player)
 	local meta = player:get_meta()
-	ensure_spawn_water_well(player)
 	player:set_properties({hp_max = 20})
 
 	if player.hud_set_hotbar_itemcount then
@@ -208,6 +207,9 @@ minetest.register_on_joinplayer(function(player)
 	if meta:get_int("nexora_safe_spawn_v" .. SAFE_SPAWN_VERSION) ~= 1 then
 		local has_previous_platform = meta:get_int("nexora_safe_spawn_v6") == 1
 		move_to_safe_spawn(player, true, not has_previous_platform, false)
+	else
+		-- Los jugadores que ya tenian el spawn v7 reciben el pozo sin moverlos.
+		ensure_spawn_water_well(player)
 	end
 end)
 
