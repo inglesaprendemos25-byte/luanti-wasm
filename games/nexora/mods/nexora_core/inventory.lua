@@ -6,6 +6,8 @@ local modname = minetest.get_current_modname() or "nexora_core"
 -- El nodo de cesped esta centrado en Y=6 y su cara superior esta en Y=6.5.
 -- El jugador aparece con los pies justo sobre esa cara superior.
 local SPAWN_POS = {x = 0, y = 6.5, z = 0}
+local EMPTY_START_VERSION = 5
+local SAFE_SPAWN_VERSION = 6
 local SPAWN_MIN = {x = -8, y = 0, z = -8}
 local SPAWN_MAX = {x = 8, y = 24, z = 8}
 
@@ -94,7 +96,7 @@ local function move_to_safe_spawn(player, restore_health, create_platform)
 			current:get_meta():set_float("nexora_starvation_elapsed", 0)
 		end
 
-		current:get_meta():set_int("nexora_safe_spawn_v5", 1)
+		current:get_meta():set_int("nexora_safe_spawn_v6", 1)
 		completed = true
 		minetest.log("action", "[NEXORA] Aparicion segura v5 completada para " .. player_name)
 	end)
@@ -128,14 +130,14 @@ minetest.register_on_joinplayer(function(player)
 	end
 
 	-- Limpia objetos antiguos una sola vez, conservando la regla de inventario inicial vacio.
-	if meta:get_int("nexora_empty_start_v4") ~= 1 then
+	if meta:get_int("nexora_empty_start_v" .. EMPTY_START_VERSION) ~= 1 then
 		if clear_initial_inventory(player) then
-			meta:set_int("nexora_empty_start_v4", 1)
+			meta:set_int("nexora_empty_start_v" .. EMPTY_START_VERSION, 1)
 		end
 	end
 
 	-- v5 corrige la coordenada de los pies. Migra tambien a jugadores ya existentes.
-	if meta:get_int("nexora_safe_spawn_v5") ~= 1 then
+	if meta:get_int("nexora_safe_spawn_v" .. SAFE_SPAWN_VERSION) ~= 1 then
 		move_to_safe_spawn(player, true, true)
 	end
 end)
@@ -146,4 +148,4 @@ minetest.register_on_respawnplayer(function(player)
 	return true
 end)
 
-minetest.log("action", "[NEXORA] Inventario de 36 espacios y aparicion segura v5 cargados.")
+minetest.log("action", "[NEXORA] Inventario vacio de 36 espacios y aparicion segura v6 cargados.")
