@@ -16,8 +16,8 @@ if active_mapgen ~= "singlenode" then
 		tostring(active_mapgen) .. "'. NEXORA necesita un mundo NUEVO con singlenode.")
 end
 
-dofile(modpath .. "/hunger.lua")
 dofile(modpath .. "/nodes.lua")
+dofile(modpath .. "/survival.lua")
 dofile(modpath .. "/flora.lua")
 dofile(modpath .. "/crafting.lua")
 dofile(modpath .. "/tools.lua")
