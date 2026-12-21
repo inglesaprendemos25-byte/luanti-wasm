@@ -63,6 +63,12 @@ jobs:
             exit 1
           fi
           grep -Fq 'local function safe_content_id(name, fallback)' /tmp/nexora-mapgen.lua
+          grep -Fq 'local function interpolated_noise(x, z, cell_size, salt)' /tmp/nexora-mapgen.lua
+          grep -Fq 'local function get_surface_y(x, z)' /tmp/nexora-mapgen.lua
+          if grep -Fq 'height_noise' /tmp/nexora-mapgen.lua; then
+            echo "ERROR: mapgen.lua depende de height_noise externo; el relieve debe ser determinista y no anulable." >&2
+            exit 1
+          fi
           grep -Fqx 'disable_settings = enable_damage,creative_mode' /tmp/nexora-game.conf
           grep -Fqx 'disabled_settings = !enable_damage,creative_mode' /tmp/nexora-game.conf
           grep -Fq 'MAX_HYDRATION = 20' /tmp/nexora-survival.lua
