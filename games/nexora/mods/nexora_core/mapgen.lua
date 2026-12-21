@@ -29,7 +29,7 @@ local warned_missing_nodes = {}
 
 local function safe_content_id(name, fallback)
 	if minetest.registered_nodes[name] then
-		return safe_content_id(name)
+		return minetest.get_content_id(name)
 	end
 
 	fallback = fallback or "air"
@@ -43,7 +43,7 @@ local function safe_content_id(name, fallback)
 		warned_missing_nodes[name] = true
 	end
 
-	return safe_content_id(fallback)
+	return minetest.get_content_id(fallback)
 end
 
 local tree_types = {
