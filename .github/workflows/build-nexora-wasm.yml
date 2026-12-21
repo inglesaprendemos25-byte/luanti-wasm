@@ -63,6 +63,7 @@ jobs:
             exit 1
           fi
           grep -Fq 'local function safe_content_id(name, fallback)' /tmp/nexora-mapgen.lua
+          grep -Fq 'local function coordinate_roll(x, z, salt)' /tmp/nexora-mapgen.lua
           grep -Fq 'local function interpolated_noise(x, z, cell_size, salt)' /tmp/nexora-mapgen.lua
           grep -Fq 'local function get_surface_y(x, z)' /tmp/nexora-mapgen.lua
           if grep -Fq 'height_noise' /tmp/nexora-mapgen.lua; then
