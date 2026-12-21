@@ -44,14 +44,22 @@ jobs:
           grep -Fqx "commit=$GITHUB_SHA" wasmgame/site/nexora-version.txt
           grep -Fq "NEXORA | Mundo abierto" wasmgame/site/index.html
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/game.conf' > /tmp/nexora-game.conf
-          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/hunger.lua' > /tmp/nexora-hunger.lua
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/survival.lua' > /tmp/nexora-survival.lua
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/nodes.lua' > /tmp/nexora-nodes.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/inventory.lua' > /tmp/nexora-inventory.lua
           grep -Fqx 'disable_settings = enable_damage,creative_mode' /tmp/nexora-game.conf
           grep -Fqx 'disabled_settings = !enable_damage,creative_mode' /tmp/nexora-game.conf
-          grep -Fq 'number = value' /tmp/nexora-hunger.lua
-          grep -Fq 'item = MAX_HUNGER' /tmp/nexora-hunger.lua
+          grep -Fq 'MAX_HYDRATION = 20' /tmp/nexora-survival.lua
+          grep -Fq 'MAX_ENERGY = 100' /tmp/nexora-survival.lua
+          grep -Fq 'api.apply_physics' /tmp/nexora-survival.lua
+          grep -Fq 'api.set_respawn_point' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hunger_full.png' /tmp/nexora-survival.lua
+          grep -Fq 'liquidtype = "source"' /tmp/nexora-nodes.lua
+          grep -Fq 'nexora_water.png' /tmp/nexora-nodes.lua
+          grep -Fq 'nexora_spawn_well_v1' /tmp/nexora-inventory.lua
           grep -Fq 'SAFE_SPAWN_VERSION = 7' /tmp/nexora-inventory.lua
-          echo "NEXORA web bundle, survival configuration and all three packs verified."
+          grep -q 'luanti/games/nexora/mods/nexora_core/textures/nexora_water.png' wasmgame/site/engine/packs/nexora.pack
+          echo "NEXORA HTML bundle and survival systems verified."
 
       - name: Upload NEXORA website artifact
         uses: actions/upload-artifact@v4
