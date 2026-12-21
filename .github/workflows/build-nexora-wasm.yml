@@ -47,6 +47,9 @@ jobs:
           test -s wasmgame/site/coi-serviceworker.js
           test -s wasmgame/site/coi-serviceworker.LICENSE.txt
           grep -Fq 'coi-serviceworker.js' wasmgame/site/index.html
+          test -s "wasmgame/site/engine/packs/releases/$GITHUB_SHA/nexora.pack"
+          cmp -s wasmgame/site/engine/packs/nexora.pack "wasmgame/site/engine/packs/releases/$GITHUB_SHA/nexora.pack"
+          grep -Fq "mtl.setPacksDir('engine/packs/releases/$GITHUB_SHA', false);" wasmgame/site/index.html
           test -s wasmgame/site/nexora-version.txt
           grep -Fqx "commit=$GITHUB_SHA" wasmgame/site/nexora-version.txt
           grep -Fq "NEXORA | Mundo abierto" wasmgame/site/index.html
@@ -54,6 +57,12 @@ jobs:
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/survival.lua' > /tmp/nexora-survival.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/nodes.lua' > /tmp/nexora-nodes.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/inventory.lua' > /tmp/nexora-inventory.lua
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/mapgen.lua' > /tmp/nexora-mapgen.lua
+          if grep -Fq 'nexora_core:mushrooms_brown_mushroom' /tmp/nexora-mapgen.lua; then
+            echo "ERROR: mapgen.lua intenta usar el hongo marron (craftitem) como nodo del terreno." >&2
+            exit 1
+          fi
+          grep -Fq 'local function safe_content_id(name, fallback)' /tmp/nexora-mapgen.lua
           grep -Fqx 'disable_settings = enable_damage,creative_mode' /tmp/nexora-game.conf
           grep -Fqx 'disabled_settings = !enable_damage,creative_mode' /tmp/nexora-game.conf
           grep -Fq 'MAX_HYDRATION = 20' /tmp/nexora-survival.lua
