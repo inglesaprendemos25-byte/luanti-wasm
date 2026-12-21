@@ -478,11 +478,11 @@ style = r"""
       }
     </style>
 """
-head_match = re.search(r'<head\\b[^>]*>', html, re.I)
+head_match = re.search(r'<head\b[^>]*>', html, re.I)
 if not head_match:
     raise SystemExit("No se encontro <head> para instalar el Service Worker de aislamiento.")
-coi_script = '    <script src="./coi-serviceworker.js"></script>\\n'
-html = html[:head_match.end()] + '\\n' + coi_script + html[head_match.end():]
+coi_script = '    <script src="./coi-serviceworker.js"></script>\n'
+html = html[:head_match.end()] + '\n' + coi_script + html[head_match.end():]
 html = html.replace('</head>', style + '\n  </head>', 1)
 html = html.replace(
     '<button id="launch" style="width: 300px; height: 50px; font-size: 20pt;">ENTRAR A NEXORA</button>',
