@@ -47,7 +47,7 @@ jobs:
           grep -Fqx 'disabled_settings = !enable_damage,creative_mode' /tmp/nexora-game.conf
           grep -Fq 'number = value' /tmp/nexora-hunger.lua
           grep -Fq 'item = MAX_HUNGER' /tmp/nexora-hunger.lua
-          grep -Fq 'SAFE_SPAWN_VERSION = 6' /tmp/nexora-inventory.lua
+          grep -Fq 'SAFE_SPAWN_VERSION = 7' /tmp/nexora-inventory.lua
           echo "NEXORA web bundle, survival configuration and all three packs verified."
 
       - name: Upload NEXORA website artifact
