@@ -486,6 +486,7 @@ cat > "$site/_headers" <<'EOF'
   Cross-Origin-Embedder-Policy: require-corp
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Cache-Control: no-cache
 EOF
 
 cat > "$site/LEEME.txt" <<'EOF'
@@ -527,6 +528,9 @@ test -s "$site/engine/luanti.wasm"
 test -s "$site/engine/launcher.js"
 test -s "$site/engine/worker.js"
 test -s "$site/engine/lockworker.js"
+
+build_revision="${GITHUB_SHA:-${RENDER_GIT_COMMIT:-unknown}}"
+printf 'commit=%s\n' "$build_revision" > "$site/nexora-version.txt"
 
 echo "NEXORA WEB SITE READY"
 find "$site" -type f -printf '%P %s bytes\n' | sort
