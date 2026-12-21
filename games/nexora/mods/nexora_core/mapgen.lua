@@ -1,6 +1,12 @@
 -- NEXORA CORE: generacion procedural optimizada para cada zona.
 -- El juego selecciona singlenode; NEXORA construye terreno, arboles y vegetacion.
 
+local function coordinate_roll(x, z, salt)
+	local n = (x * 374761393 + z * 668265263 + salt * 1442695041) % 2147483647
+	n = (n * 48271) % 2147483647
+	return n % 1000
+end
+
 -- El relieve no depende de objetos Perlin externos al callback.
 -- Usamos ruido de valor determinista: las mismas coordenadas siempre generan
 -- la misma altura, incluso cuando Luanti crea fragmentos en hilos distintos.
