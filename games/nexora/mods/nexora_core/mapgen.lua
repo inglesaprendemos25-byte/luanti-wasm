@@ -1,24 +1,45 @@
 -- NEXORA CORE: generacion procedural optimizada para cada zona.
 -- El juego selecciona singlenode; NEXORA construye terreno, arboles y vegetacion.
 
-local height_noise = minetest.get_perlin({
-	offset = 8,
-	scale = 5,
-	spread = {x = 160, y = 160, z = 160},
-	seed = 9234,
-	octaves = 3,
-	persist = 0.55,
-	lacunarity = 2.0
-})
-
-local function get_surface_y(x, z)
-	return math.floor(8 + height_noise:get_2d({x = x, y = z}))
+-- El relieve no depende de objetos Perlin externos al callback.
+-- Usamos ruido de valor determinista: las mismas coordenadas siempre generan
+-- la misma altura, incluso cuando Luanti crea fragmentos en hilos distintos.
+local function smoothstep(value)
+	return value * value * (3 - 2 * value)
 end
 
-local function coordinate_roll(x, z, salt)
-	local n = (x * 374761393 + z * 668265263 + salt * 1442695041) % 2147483647
-	n = (n * 48271) % 2147483647
-	return n % 1000
+local function lerp(a, b, amount)
+	return a + (b - a) * amount
+end
+
+local function interpolated_noise(x, z, cell_size, salt)
+	local grid_x = math.floor(x / cell_size)
+	local grid_z = math.floor(z / cell_size)
+	local local_x = smoothstep((x / cell_size) - grid_x)
+	local local_z = smoothstep((z / cell_size) - grid_z)
+
+	local function sample(gx, gz)
+		return (coordinate_roll(gx, gz, salt) / 499.5) - 1
+	end
+
+	local north = lerp(
+		sample(grid_x, grid_z),
+		sample(grid_x + 1, grid_z),
+		local_x
+	)
+	local south = lerp(
+		sample(grid_x, grid_z + 1),
+		sample(grid_x + 1, grid_z + 1),
+		local_x
+	)
+	return lerp(north, south, local_z)
+end
+
+local function get_surface_y(x, z)
+	local broad = interpolated_noise(x, z, 96, 31) * 3.0
+	local medium = interpolated_noise(x, z, 40, 73) * 1.6
+	local detail = interpolated_noise(x, z, 18, 127) * 0.6
+	return math.floor(16 + broad + medium + detail)
 end
 
 -- get_content_id() lanza un error si recibe un item o un nodo inexistente.
