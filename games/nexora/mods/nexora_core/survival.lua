@@ -74,19 +74,37 @@ local function set_hydration(player, value)
 end
 
 local function get_energy(player)
+	local state = players[player:get_player_name()]
+	if state and state.energy ~= nil then
+		return clamp(state.energy, 0, MAX_ENERGY)
+	end
 	return get_meta_value(player, "nexora_energy", MAX_ENERGY, MAX_ENERGY)
 end
 
 local function set_energy(player, value)
-	return set_meta_value(player, "nexora_energy", MAX_ENERGY, value)
+	local result = set_meta_value(player, "nexora_energy", MAX_ENERGY, value)
+	local state = players[player:get_player_name()]
+	if state then state.energy = result end
+	return result
 end
 
 local function get_body_temperature(player)
+	local state = players[player:get_player_name()]
+	if state and state.body_temperature ~= nil then
+		return clamp(state.body_temperature, 0, 100)
+	end
 	return get_meta_value(player, "nexora_body_temperature", 100, 50)
 end
 
 local function set_body_temperature(player, value)
-	return set_meta_value(player, "nexora_body_temperature", 100, value)
+	local result = clamp(tonumber(value) or 50, 0, 100)
+	local state = players[player:get_player_name()]
+	if state then
+		state.body_temperature = result
+	else
+		player:get_meta():set_float("nexora_body_temperature", result)
+	end
+	return result
 end
 
 -- Único punto de NEXORA que aplica set_physics_override.
