@@ -64,16 +64,33 @@ local function clear_initial_inventory(player)
 	return true
 end
 
-local function move_to_safe_spawn(player, restore_health, create_platform)
+local function move_to_safe_spawn(player, restore_health, create_platform, clear_inventory_after)
 	local player_name = player:get_player_name()
+	local survival_api = _G.nexora_core_api
+	local custom_spawn = survival_api and survival_api.get_respawn_point and survival_api.get_respawn_point(player)
+	local target_pos = custom_spawn or SPAWN_POS
+	local emerge_min = {
+		x = math.floor(target_pos.x) - 8,
+		y = math.floor(target_pos.y) - 6,
+		z = math.floor(target_pos.z) - 8,
+	}
+	local emerge_max = {
+		x = math.floor(target_pos.x) + 8,
+		y = math.floor(target_pos.y) + 18,
+		z = math.floor(target_pos.z) + 8,
+	}
 	spawn_request_serial = spawn_request_serial + 1
 	local request_id = spawn_request_serial
 	spawn_requests[player_name] = request_id
 
 	stop_player_motion(player)
-	player:set_physics_override({gravity = 0})
+	if survival_api and survival_api.apply_physics then
+		survival_api.apply_physics(player, {gravity = 0})
+	else
+		player:set_physics_override({gravity = 0})
+	end
 
-	minetest.emerge_area(SPAWN_MIN, SPAWN_MAX, function(_, _, calls_remaining)
+	minetest.emerge_area(emerge_min, emerge_max, function(_, _, calls_remaining)
 		if calls_remaining ~= 0 or spawn_requests[player_name] ~= request_id then
 			return
 		end
@@ -88,19 +105,42 @@ local function move_to_safe_spawn(player, restore_health, create_platform)
 			prepare_spawn_platform()
 		end
 
-		current:set_pos(SPAWN_POS)
+		-- Pozo seguro de la Capital: se construye una sola vez sin reiniciar
+		-- el terreno ni borrar construcciones de jugadores que ya existen.
+		if current:get_meta():get_int("nexora_spawn_well_v1") ~= 1 then
+			for x = 4, 6 do
+				for z = -1, 1 do
+					minetest.set_node({x = x, y = 5, z = z}, {name = modname .. ":stone"})
+					if x == 5 and z == 0 then
+						minetest.set_node({x = x, y = 6, z = z}, {name = modname .. ":water_source"})
+					else
+						minetest.set_node({x = x, y = 6, z = z}, {name = modname .. ":stone"})
+					end
+				end
+			end
+			current:get_meta():set_int("nexora_spawn_well_v1", 1)
+		end
+
+		current:set_pos(target_pos)
 		stop_player_motion(current)
-		current:set_physics_override({gravity = 1})
+		if survival_api and survival_api.apply_physics then
+			survival_api.apply_physics(current, {gravity = 1})
+		else
+			current:set_physics_override({gravity = 1})
+		end
 		current:set_properties({hp_max = 20})
 
 		if restore_health then
 			current:set_hp(20, {type = "set_hp", custom_type = modname .. ":safe_spawn"})
-			local survival_api = _G.nexora_core_api
 			if survival_api and survival_api.reset_survival then
 				survival_api.reset_survival(current)
 			else
 				minetest.log("error", "[NEXORA] No se pudo reiniciar supervivencia: API no disponible.")
 			end
+		end
+
+		if clear_inventory_after then
+			clear_initial_inventory(current)
 		end
 
 		current:get_meta():set_int("nexora_safe_spawn_v7", 1)
@@ -155,8 +195,14 @@ minetest.register_on_joinplayer(function(player)
 end)
 
 minetest.register_on_respawnplayer(function(player)
-	-- Reutiliza la plataforma: no borra casas ni bloques del jugador.
-	move_to_safe_spawn(player, true, false)
+	-- Reutiliza la Capital o el punto personal (cama/altar) si existe.
+	-- La perdida de objetos se decide por la regla configurada en la sala.
+	local survival_api = _G.nexora_core_api
+	local keep_inventory = true
+	if survival_api and survival_api.keep_inventory_on_death then
+		keep_inventory = survival_api.keep_inventory_on_death(player)
+	end
+	move_to_safe_spawn(player, true, false, not keep_inventory)
 	return true
 end)
 
