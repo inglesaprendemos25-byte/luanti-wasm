@@ -375,9 +375,13 @@ local function update_hud(player)
 		})
 	end
 
+	local hydration_segments = math.floor(hydration / 2 + 0.5)
+	local energy_segments = math.floor(energy / 10 + 0.5)
+	local hydration_bar = string.rep("|", hydration_segments) .. string.rep(".", 10 - hydration_segments)
+	local energy_bar = string.rep("|", energy_segments) .. string.rep(".", 10 - energy_segments)
 	local needs_text = string.format(
-		"SED %02d/20   ENERGIA %03d/100%s",
-		hydration, energy, temperature_label
+		"SED [%s] %02d/20   ENERGIA [%s] %03d/100%s",
+		hydration_bar, hydration, energy_bar, energy, temperature_label
 	)
 	local needs_id = hud[name] and hud[name].needs
 	if needs_id and player:hud_get(needs_id) then
