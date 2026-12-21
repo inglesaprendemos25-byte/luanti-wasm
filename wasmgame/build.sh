@@ -334,7 +334,6 @@ cp "$work/minetest-wasm/static/launcher.js" "$site/engine/launcher.js"
 cp "$work/minetest-wasm/static/worker.js" "$site/engine/worker.js"
 cp "$work/minetest-wasm/static/lockworker.js" "$site/engine/lockworker.js"
 cp "$here/luanti.js" "$here/luanti.wasm" "$site/engine/"
-cp "$here/coi-serviceworker.min.js" "$site/coi-serviceworker.min.js"
 
 # GitHub Pages no permite configurar cabeceras HTTP personalizadas. Este
 # Service Worker añade COOP/COEP en el navegador para habilitar SharedArrayBuffer.
@@ -485,9 +484,6 @@ if not head_match:
 coi_script = '    <script src="./coi-serviceworker.js"></script>\n'
 html = html[:head_match.end()] + '\n' + coi_script + html[head_match.end():]
 html = html.replace('</head>', style + '\n  </head>', 1)
-coi_script = '<script src="./coi-serviceworker.min.js"></script>'
-if coi_script not in html:
-    html = html.replace('</head>', '  ' + coi_script + '\n  </head>', 1)
 html = html.replace(
     '<button id="launch" style="width: 300px; height: 50px; font-size: 20pt;">ENTRAR A NEXORA</button>',
     '<button id="launch" style="width: 300px; height: 50px; font-size: 20pt;">ENTRAR A NEXORA</button>'
@@ -516,7 +512,9 @@ con los encabezados COOP/COEP (por ejemplo, Netlify o Cloudflare Pages).
 
 Archivo principal: index.html
 No cambies de carpeta engine ni de carpeta engine/packs.
-El archivo _headers sirve en alojamientos que admiten ese formato.\nEn GitHub Pages, coi-serviceworker.min.js aplica el aislamiento COOP/COEP\ndesde un Service Worker. La primera visita puede recargar la pagina una vez.
+El archivo _headers sirve en alojamientos que admiten ese formato.
+En GitHub Pages, coi-serviceworker.js aplica el aislamiento COOP/COEP
+desde un Service Worker. La primera visita puede recargar la pagina una vez.
 
 Al abrir la pagina:
 1. Pulsa ENTRAR A NEXORA.
@@ -546,8 +544,9 @@ test -s "$site/engine/luanti.wasm"
 test -s "$site/engine/launcher.js"
 test -s "$site/engine/worker.js"
 test -s "$site/engine/lockworker.js"
-test -s "$site/coi-serviceworker.min.js"
-grep -Fq 'coi-serviceworker.min.js' "$site/index.html"
+test -s "$site/coi-serviceworker.js"
+test -s "$site/coi-serviceworker.LICENSE.txt"
+grep -Fq 'coi-serviceworker.js' "$site/index.html"
 
 build_revision="${GITHUB_SHA:-${RENDER_GIT_COMMIT:-unknown}}"
 printf 'commit=%s\n' "$build_revision" > "$site/nexora-version.txt"
