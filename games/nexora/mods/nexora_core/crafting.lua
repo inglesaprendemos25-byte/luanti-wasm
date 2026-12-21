@@ -58,4 +58,15 @@ minetest.register_craft({
 	}
 })
 
+
+-- Cantimplora reutilizable: se rellena haciendo clic derecho sobre agua NEXORA.
+minetest.register_craft({
+	output = modname .. ":canteen_empty",
+	recipe = {
+		{modname .. ":planks", "", modname .. ":planks"},
+		{"", modname .. ":stick", ""},
+		{modname .. ":planks", "", modname .. ":planks"}
+	}
+})
+
 minetest.log("action", "[NEXORA] Sistema de fabricacion registrado")
