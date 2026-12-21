@@ -304,6 +304,11 @@ PY
 inst=$work/minetest-wasm/build/luanti-install
 stage=$work/stage
 site=$here/site
+build_revision="${GITHUB_SHA:-${RENDER_GIT_COMMIT:-$(git -C "$here/.." rev-parse HEAD 2>/dev/null || echo local)}}"
+if ! [[ "$build_revision" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  echo "Identificador de compilacion no valido: $build_revision" >&2
+  exit 1
+fi
 rm -rf "$stage" "$site"
 mkdir -p "$stage/base/luanti" "$stage/certs/etc/ssl/certs" \
   "$stage/nexora/luanti/games/nexora" "$site/engine/packs"
@@ -327,6 +332,10 @@ zstd --ultra -19 -f "$stage/certs.tar" -o "$site/engine/packs/certs.pack"
 cp -a "$nexora_dir"/. "$stage/nexora/luanti/games/nexora/"
 tar -C "$stage/nexora" -cf "$stage/nexora.tar" .
 zstd --ultra -19 -f "$stage/nexora.tar" -o "$site/engine/packs/nexora.pack"
+# Cada version usa una ruta distinta para que Luanti-WASM detecte el cambio
+# y reemplace el paquete persistido en OPFS sin borrar mundos del jugador.
+mkdir -p "$site/engine/packs/releases/$build_revision"
+cp "$site/engine/packs/nexora.pack" "$site/engine/packs/releases/$build_revision/nexora.pack"
 
 # 4) Lanzador web original de Luanti-WASM, fijado a la misma revision del motor.
 cp "$work/minetest-wasm/static/index.html" "$site/index.html"
@@ -346,11 +355,12 @@ cp "$here/coi-serviceworker.LICENSE.txt" "$site/coi-serviceworker.LICENSE.txt"
 
 # Ajustar referencias de recursos y aplicar la identidad NEXORA sin modificar el motor.
 sed -i "s/%__RELEASE_UUID__%/engine/g" "$site/index.html" "$site/engine/launcher.js"
-python3 - "$site/index.html" <<'PY'
+python3 - "$site/index.html" "$build_revision" <<'PY'
 import pathlib
 import sys
 
 path = pathlib.Path(sys.argv[1])
+release_id = sys.argv[2]
 html = path.read_text(encoding="utf-8")
 html = html.replace('<html lang="en-us">', '<html lang="es">')
 html = html.replace('<title>Luanti for the Web</title>', '<title>NEXORA | Mundo abierto</title>')
@@ -403,7 +413,8 @@ if needle not in html:
     raise SystemExit("No se encontro la creacion del lanzador Luanti.")
 html = html.replace(
     needle,
-    needle + "\n          mtl.overrideConf('menu_last_game', 'nexora');\n          mtl.addPack('nexora');",
+    needle + "\n          mtl.setPacksDir('engine/packs/releases/" + release_id + "', false);" +
+    "\n          mtl.overrideConf('menu_last_game', 'nexora');\n          mtl.addPack('nexora');",
     1
 )
 
@@ -548,7 +559,6 @@ test -s "$site/coi-serviceworker.js"
 test -s "$site/coi-serviceworker.LICENSE.txt"
 grep -Fq 'coi-serviceworker.js' "$site/index.html"
 
-build_revision="${GITHUB_SHA:-${RENDER_GIT_COMMIT:-unknown}}"
 printf 'commit=%s\n' "$build_revision" > "$site/nexora-version.txt"
 
 echo "NEXORA WEB SITE READY"
