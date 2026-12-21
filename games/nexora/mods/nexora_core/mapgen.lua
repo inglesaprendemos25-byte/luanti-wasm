@@ -21,6 +21,31 @@ local function coordinate_roll(x, z, salt)
 	return n % 1000
 end
 
+-- get_content_id() lanza un error si recibe un item o un nodo inexistente.
+-- El generador se protege comprobando el registro antes de pedir el ID.
+-- Los nodos opcionales ausentes se sustituyen por un fallback valido y se
+-- informa una sola vez en el log para que el mapa pueda seguir generandose.
+local warned_missing_nodes = {}
+
+local function safe_content_id(name, fallback)
+	if minetest.registered_nodes[name] then
+		return safe_content_id(name)
+	end
+
+	fallback = fallback or "air"
+	if not minetest.registered_nodes[fallback] then
+		fallback = "air"
+	end
+
+	if not warned_missing_nodes[name] then
+		minetest.log("warning", "[NEXORA] El nodo '" .. name ..
+			"' no esta registrado; se usara '" .. fallback .. "' en el generador.")
+		warned_missing_nodes[name] = true
+	end
+
+	return safe_content_id(fallback)
+end
+
 local tree_types = {
 	{leaf = "nexora_core:leaves_spruce_leaves", style = "pine", height = 8},
 	{leaf = "nexora_core:leaves_acacia_leaves", style = "flat", height = 5},
@@ -41,15 +66,16 @@ minetest.register_on_generated(function(minp, maxp)
 
 	local area = VoxelArea:new({MinEdge = emin, MaxEdge = emax})
 	local data = vm:get_data()
-	local c_air = minetest.get_content_id("air")
-	local c_stone = minetest.get_content_id("nexora_core:stone")
-	local c_dirt = minetest.get_content_id("nexora_core:dirt")
-	local c_grass = minetest.get_content_id("nexora_core:grass")
-	local c_wood = minetest.get_content_id("nexora_core:wood")
-	local c_bush = minetest.get_content_id("nexora_core:shrubs_sweet_berry_bush")
+	local c_air = safe_content_id("air")
+	local c_stone = safe_content_id("nexora_core:stone", "air")
+	local c_dirt = safe_content_id("nexora_core:dirt", "nexora_core:stone")
+	local c_grass = safe_content_id("nexora_core:grass", "nexora_core:dirt")
+	local c_wood = safe_content_id("nexora_core:wood", "nexora_core:stone")
+	-- El arbusto base se registra en nodes.lua con este nombre.
+	local c_bush = safe_content_id("nexora_core:bush", "air")
 	local tree_ids = {}
 	for i, spec in ipairs(tree_types) do
-		tree_ids[i] = minetest.get_content_id(spec.leaf)
+		tree_ids[i] = safe_content_id(spec.leaf)
 	end
 
 	local flower_names = {
@@ -67,22 +93,27 @@ minetest.register_on_generated(function(minp, maxp)
 	}
 	local flower_ids = {}
 	for i, name in ipairs(flower_names) do
-		flower_ids[i] = minetest.get_content_id(name)
+		flower_ids[i] = safe_content_id(name)
 	end
 	local mushroom_ids = {
-		minetest.get_content_id("nexora_core:mushrooms_brown_mushroom"),
-		minetest.get_content_id("nexora_core:mushrooms_crimson_mushroom"),
-		minetest.get_content_id("nexora_core:mushrooms_warped_mushroom")
+		-- El hongo marron del catalogo es un alimento (craftitem), no un nodo.
+		-- Para la decoracion se usan los tres hongos que si son plantables.
+		safe_content_id("nexora_core:mushrooms_crimson_mushroom", "nexora_core:bush"),
+		safe_content_id("nexora_core:mushrooms_warped_mushroom", "nexora_core:bush"),
+		safe_content_id("nexora_core:mushrooms_giant_mushroom", "nexora_core:bush")
 	}
-	local c_cactus = minetest.get_content_id("nexora_core:other_natural_cactus")
-	local c_bamboo = minetest.get_content_id("nexora_core:plants_bamboo")
-	local c_sugar_cane = minetest.get_content_id("nexora_core:plants_sugar_cane")
+	-- Nombre real del cactus en el catalogo natural de NEXORA.
+	local c_cactus = safe_content_id("nexora_core:natural_cactus", "air")
+	local c_bamboo = safe_content_id("nexora_core:plants_bamboo")
+	local c_sugar_cane = safe_content_id("nexora_core:plants_sugar_cane")
+	-- Si una mena aun no esta registrada en el catalogo cargado, esa veta
+	-- queda como piedra hasta que el bloque correspondiente este disponible.
 	local ore_ids = {
-		coal = minetest.get_content_id("nexora_core:mineral_ores_coal_ore"),
-		copper = minetest.get_content_id("nexora_core:mineral_ores_copper_ore"),
-		lapis = minetest.get_content_id("nexora_core:mineral_ores_lapis_lazuli_ore"),
-		diamond = minetest.get_content_id("nexora_core:mineral_ores_diamond_ore"),
-		emerald = minetest.get_content_id("nexora_core:mineral_ores_emerald_ore"),
+		coal = safe_content_id("nexora_core:mineral_ores_coal_ore", "nexora_core:stone"),
+		copper = safe_content_id("nexora_core:mineral_ores_copper_ore", "nexora_core:stone"),
+		lapis = safe_content_id("nexora_core:mineral_ores_lapis_lazuli_ore", "nexora_core:stone"),
+		diamond = safe_content_id("nexora_core:mineral_ores_diamond_ore", "nexora_core:stone"),
+		emerald = safe_content_id("nexora_core:mineral_ores_emerald_ore", "nexora_core:stone"),
 	}
 
 	-- Guardar una altura por columna evita recalcular el ruido durante la decoracion.
