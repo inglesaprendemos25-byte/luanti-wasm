@@ -2,7 +2,7 @@
 
 ## Correcciones
 - Bloquea las opciones de daño y modo creativo con disabled_options; el mod fuerza enable_damage=true y creative_mode=false.
-- Reemplaza el texto de hambre por una barra statbar de 10 iconos (cada icono representa 2 puntos de hambre).
+- Reemplaza el texto de hambre por una barra statbar de 10 iconos completos: el HUD usa 20 medias texturas para representar 20 puntos de hambre.
 - Mantiene el hambre en PlayerMetaData y conserva el tiempo parcial entre desconexiones.
 - Reduce el hambre en 1 punto cada 60 segundos.
 - Aplica 1 HP de dano por hambre cada 8 segundos cuando el hambre llega a cero.
