@@ -1,15 +1,15 @@
 # NEXORA SURVIVAL — Fase 1
 
 ## Correcciones
-- Fija enable_damage=true y creative_mode=false como opciones por defecto/bloqueadas del juego.
-- Reemplaza el texto de hambre por una barra statbar de 10 iconos.
+- Bloquea las opciones de daño y modo creativo con disabled_options; el mod fuerza enable_damage=true y creative_mode=false.
+- Reemplaza el texto de hambre por una barra statbar de 10 iconos (cada icono representa 2 puntos de hambre).
 - Mantiene el hambre en PlayerMetaData y conserva el tiempo parcial entre desconexiones.
 - Reduce el hambre en 1 punto cada 60 segundos.
 - Aplica 1 HP de dano por hambre cada 8 segundos cuando el hambre llega a cero.
 - Regenera 1 HP cada 10 segundos si hambre >=18, despues de 10 segundos sin recibir dano.
 - Incluye /nexora_survival para diagnosticar dano, inmortalidad, salud, hambre y coordenada Y.
 - Corrige la aparicion a Y=6.5, donde los pies del jugador coinciden con la superficie del suelo.
-- Migra jugadores ya existentes con la marca nexora_safe_spawn_v5.
+- Migra jugadores ya existentes con la marca nexora_safe_spawn_v6.
 - Ajusta el inventario principal a 36 espacios sin vaciar inventarios ya existentes.
 
 ## Prueba dentro del juego
