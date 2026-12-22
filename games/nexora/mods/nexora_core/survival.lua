@@ -24,6 +24,7 @@ local WATER_CANTEEN = modname .. ":canteen_water"
 local players = {}
 local hud = {}
 local physics_cache = {}
+local active_effects = {}
 
 if type(minetest.hud_replace_builtin) == "function" then
 	local ok, replaced = pcall(minetest.hud_replace_builtin, "minimap", {
@@ -321,6 +322,40 @@ function api.add_experience(player, amount)
 	return true
 end
 
+-- Efectos temporales del jugador: duracion real en segundos e icono opcional.
+function api.add_status_effect(player, effect_id, label, duration, icon)
+	if not player or not player:is_player() then return false end
+	effect_id = tostring(effect_id or "")
+	if effect_id == "" or #effect_id > 32 then return false end
+
+	duration = tonumber(duration) or 0
+	if duration <= 0 then return false end
+	duration = clamp(duration, 1, 3600)
+
+	label = tostring(label or effect_id):gsub("[\r\n]", " ")
+	label = string.sub(label, 1, 18)
+	if label == "" then label = effect_id end
+
+	local name = player:get_player_name()
+	active_effects[name] = active_effects[name] or {}
+	active_effects[name][effect_id] = {
+		label = label,
+		remaining = duration,
+		icon = tostring(icon or "nexora_hud_bolt.png"),
+	}
+	return true
+end
+
+function api.remove_status_effect(player, effect_id)
+	if not player or not player:is_player() then return false end
+	local name = player:get_player_name()
+	local effects = active_effects[name]
+	if not effects then return false end
+	effects[tostring(effect_id or "")] = nil
+	if next(effects) == nil then active_effects[name] = nil end
+	return true
+end
+
 function api.set_temperature_protection(player, protection)
 	if not player or not player:is_player() then return false end
 	player:get_meta():set_float("nexora_temperature_protection", clamp(tonumber(protection) or 0, 0, 100))
@@ -440,6 +475,14 @@ local function get_biome_label(player)
 	return "MUNDO ABIERTO"
 end
 
+local function format_effect_time(seconds)
+	local total = math.max(0, math.ceil(tonumber(seconds) or 0))
+	if total >= 60 then
+		return string.format("%d:%02d", math.floor(total / 60), total % 60)
+	end
+	return string.format("%ds", total)
+end
+
 local function update_hud(player)
 	if not player or not player:is_player() then return end
 
@@ -481,6 +524,35 @@ local function update_hud(player)
 		get_biome_label(player),
 		world_clock_text()
 	)
+
+	local effect_list = {}
+	for effect_id, effect in pairs(active_effects[name] or {}) do
+		table.insert(effect_list, {
+			id = effect_id,
+			label = effect.label,
+			remaining = effect.remaining,
+			icon = effect.icon,
+		})
+	end
+	table.sort(effect_list, function(a, b)
+		if a.remaining == b.remaining then return a.label < b.label end
+		return a.remaining > b.remaining
+	end)
+
+	local effect_line_1 = "Sin efectos activos"
+	local effect_icon_1 = "nexora_hud_effect_empty.png"
+	local effect_line_2 = ""
+	local effect_icon_2 = "nexora_hud_effect_empty.png"
+	if effect_list[1] then
+		effect_line_1 = effect_list[1].label .. "  " ..
+			format_effect_time(effect_list[1].remaining)
+		effect_icon_1 = effect_list[1].icon
+	end
+	if effect_list[2] then
+		effect_line_2 = effect_list[2].label .. "  " ..
+			format_effect_time(effect_list[2].remaining)
+		effect_icon_2 = effect_list[2].icon
+	end
 
 	-- Fondo de la mision, mapa, informacion del mundo, efectos y tarjetas.
 	ensure_hud_element(player, "panel_mission", {
@@ -530,9 +602,33 @@ local function update_hud(player)
 	ensure_hud_element(player, "effects_text", {
 		hud_elem_type = "text", position = {x = 1, y = 0.47},
 		alignment = {x = -1, y = 1}, offset = {x = -158, y = 18},
-		text = "EFECTOS ACTIVOS\nSin efectos activos",
+		text = "EFECTOS ACTIVOS",
 		number = 0xD9E6ED, size = {x = 1},
-		z_index = 20, name = "NEXORA active effects",
+		z_index = 20, name = "NEXORA active effects heading",
+	})
+	ensure_hud_element(player, "effect_icon_1", {
+		hud_elem_type = "image", position = {x = 1, y = 0.47},
+		alignment = {x = -1, y = 1}, offset = {x = -164, y = 34},
+		scale = {x = 1, y = 1}, text = effect_icon_1,
+		z_index = 20, name = "NEXORA active effect icon one",
+	})
+	ensure_hud_element(player, "effect_line_1", {
+		hud_elem_type = "text", position = {x = 1, y = 0.47},
+		alignment = {x = -1, y = 1}, offset = {x = -142, y = 34},
+		text = effect_line_1, number = 0xD9E6ED, size = {x = 1},
+		z_index = 20, name = "NEXORA active effect timer one",
+	})
+	ensure_hud_element(player, "effect_icon_2", {
+		hud_elem_type = "image", position = {x = 1, y = 0.47},
+		alignment = {x = -1, y = 1}, offset = {x = -164, y = 50},
+		scale = {x = 1, y = 1}, text = effect_icon_2,
+		z_index = 20, name = "NEXORA active effect icon two",
+	})
+	ensure_hud_element(player, "effect_line_2", {
+		hud_elem_type = "text", position = {x = 1, y = 0.47},
+		alignment = {x = -1, y = 1}, offset = {x = -142, y = 50},
+		text = effect_line_2, number = 0xD9E6ED, size = {x = 1},
+		z_index = 20, name = "NEXORA active effect timer two",
 	})
 
 	-- Las letras cardinales permanecen fijas; solo gira la aguja roja/azul.
@@ -655,6 +751,10 @@ local function update_hud(player)
 	change_hud_element(player, "world_text", "text", world_text)
 	change_hud_element(player, "temperature_text", "text", temperature_text)
 	change_hud_element(player, "energy_text", "text", energy_text)
+	change_hud_element(player, "effect_line_1", "text", effect_line_1)
+	change_hud_element(player, "effect_icon_1", "text", effect_icon_1)
+	change_hud_element(player, "effect_line_2", "text", effect_line_2)
+	change_hud_element(player, "effect_icon_2", "text", effect_icon_2)
 	change_hud_element(player, "temperature_marker", "offset", {x = marker_x, y = -41})
 	change_hud_element(player, "health_bar", "number", math.ceil(health / 2))
 	change_hud_element(player, "hunger_bar", "number", math.ceil(hunger / 2))
@@ -817,6 +917,7 @@ minetest.register_on_leaveplayer(function(player)
 	players[name] = nil
 	hud[name] = nil
 	physics_cache[name] = nil
+	active_effects[name] = nil
 end)
 
 minetest.register_on_player_hpchange(function(player, hp_change)
@@ -835,6 +936,16 @@ minetest.register_globalstep(function(dtime)
 		local name = player:get_player_name()
 		local state = players[name] or create_player_state(player)
 		local meta = player:get_meta()
+		local effects = active_effects[name]
+		if effects then
+			for effect_id, effect in pairs(effects) do
+				effect.remaining = effect.remaining - dtime
+				if effect.remaining <= 0 then
+					effects[effect_id] = nil
+				end
+			end
+			if next(effects) == nil then active_effects[name] = nil end
+		end
 		local control = player:get_player_control()
 		local moving = is_moving(control)
 		local in_water = is_in_water(player)
