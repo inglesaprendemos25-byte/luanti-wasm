@@ -116,7 +116,7 @@ local function register_plant(def, name, texture)
 		walkable = false, buildable_to = true, waving = 1,
 		light_source = def[4] == "glow_plant" and 5 or 0,
 		selection_box = {type = "fixed", fixed = {-0.38, -0.5, -0.38, 0.38, 0.5, 0.38}},
-		groups = {cracky = 3, flora = 1, attached_node = 1},
+		groups = {snappy = 3, flora = 1, attached_node = 1},
 		drop = name,
 	})
 end
@@ -133,7 +133,7 @@ local function register_leaf(def, name, texture)
 		description = def[3], drawtype = "allfaces_optional", tiles = {texture},
 		paramtype = "light", sunlight_propagates = true, use_texture_alpha = "clip",
 		waving = 1, is_ground_content = false,
-		groups = {cracky = 3, leaves = 1, leafdecay = 3, flora = 1},
+		groups = {snappy = 3, leaves = 1, leafdecay = 3, flora = 1},
 		drop = {max_items = 1, items = {{items = {name}, rarity = 8}, {items = {}}}},
 	})
 end
@@ -214,7 +214,7 @@ for _, def in ipairs(catalog) do
 			paramtype = "light", sunlight_propagates = true, use_texture_alpha = "clip",
 			walkable = false, buildable_to = false,
 			selection_box = {type = "fixed", fixed = {-0.4,-0.5,-0.4,0.4,0.5,0.4}},
-			groups = {cracky = 3, flora = 1, sapling = 1},
+			groups = {snappy = 3, flora = 1, sapling = 1},
 			on_construct = function(pos) minetest.get_node_timer(pos):start(35 + math.random(0, 25)) end,
 			on_timer = function(pos) return not grow_tree(pos, tree) end,
 		})
@@ -229,7 +229,7 @@ for _, def in ipairs(catalog) do
 			description = description, drawtype = "nodebox",
 			node_box = {type = "fixed", fixed = {-0.5,-0.5,-0.5,0.5,-0.375,0.5}},
 			tiles = {texture}, paramtype = "light", sunlight_propagates = true,
-			walkable = false, groups = {cracky = 3, snowy = 1, flora = 1}, drop = name,
+			walkable = false, groups = {crumbly = 3, snowy = 1, flora = 1}, drop = name,
 		})
 	elseif kind == "ice" then
 		minetest.register_node(name, {description=description, tiles={texture}, is_ground_content=false,

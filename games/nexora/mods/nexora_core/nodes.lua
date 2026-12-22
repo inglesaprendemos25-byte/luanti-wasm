@@ -12,7 +12,7 @@ minetest.register_node(modname .. ":dirt", {
 	description = "Tierra NEXORA",
 	tiles = {"nexora_dirt.png"},
 	is_ground_content = true,
-	groups = {cracky = 3}
+	groups = {crumbly = 3}
 })
 
 minetest.register_node(modname .. ":grass", {
@@ -26,7 +26,7 @@ minetest.register_node(modname .. ":grass", {
 		"nexora_grass_side.png"
 	},
 	is_ground_content = true,
-	groups = {cracky = 3},
+	groups = {crumbly = 3},
 	drop = modname .. ":dirt"
 })
 
@@ -71,7 +71,7 @@ minetest.register_node(modname .. ":leaves", {
 	sunlight_propagates = true,
 	is_ground_content = false,
 	waving = 1,
-	groups = {cracky = 3, leafdecay = 3, leaves = 1},
+	groups = {snappy = 3, leafdecay = 3, leaves = 1},
 	drop = {
 		max_items = 1,
 		items = {

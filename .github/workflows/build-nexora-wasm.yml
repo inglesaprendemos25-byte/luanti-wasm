@@ -50,10 +50,9 @@ jobs:
           grep -Fq 'minetest.override_item("", {' games/nexora/mods/nexora_core/tools.lua
           grep -Fq 'tools = {' games/nexora/mods/nexora_core/nodes.lua
           grep -Fq 'modname .. ":pick_wood"' games/nexora/mods/nexora_core/nodes.lua
-          if grep -Eq 'groups = \{crumbly =|groups = \{snappy =' games/nexora/mods/nexora_core/nodes.lua games/nexora/mods/nexora_core/flora.lua; then
-            echo "ERROR: Hay bloques naturales con grupos de rotura manual no autorizados." >&2
-            exit 1
-          fi
+          grep -Fq 'groups = {crumbly = 3}' games/nexora/mods/nexora_core/nodes.lua
+          grep -Fq 'groups = {snappy = 3, leafdecay = 3, leaves = 1}' games/nexora/mods/nexora_core/nodes.lua
+          grep -Fq 'groups = {snappy = 3, flora = 1, attached_node = 1}' games/nexora/mods/nexora_core/flora.lua
           if grep -Fq 'oddly_breakable_by_hand' games/nexora/mods/nexora_core/flora.lua; then
             echo "ERROR: Solo los troncos pueden ser rompibles a mano." >&2
             exit 1
