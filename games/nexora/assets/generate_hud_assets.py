@@ -30,27 +30,30 @@ def write_png(name, width, height, pixels):
     (OUT / name).write_bytes(png)
 
 
-def icon_from_mask(name, mask, fill, outline="#17212b", empty=False, half=False):
+def icon_from_mask(name, mask, fill, outline="#17212b", empty=False, half=False, accent=None):
     height, width = len(mask), len(mask[0])
     transparent = (0, 0, 0, 0)
     fill_rgba = rgba(fill)
+    accent_rgba = rgba(accent) if accent else fill_rgba
     edge_rgba = rgba(outline)
     muted_rgba = rgba("#465665")
     pixels = [[transparent for _ in range(width)] for _ in range(height)]
     for y, row in enumerate(mask):
         for x, cell in enumerate(row):
-            if cell != "1":
+            if cell not in ("1", "2"):
                 continue
             edge = False
             for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
                 nx, ny = x + dx, y + dy
-                if nx < 0 or nx >= width or ny < 0 or ny >= height or mask[ny][nx] != "1":
+                if nx < 0 or nx >= width or ny < 0 or ny >= height or mask[ny][nx] not in ("1", "2"):
                     edge = True
                     break
             if edge:
                 pixels[y][x] = edge_rgba
             elif empty or (half and x >= width // 2):
                 pixels[y][x] = muted_rgba
+            elif cell == "2":
+                pixels[y][x] = accent_rgba
             else:
                 pixels[y][x] = fill_rgba
     write_png(name, width, height, pixels)
@@ -76,21 +79,21 @@ HEART = [
 ]
 FOOD = [
     "0000000000000000",
-    "0000000011100000",
-    "0000001111110000",
-    "0000011111111000",
-    "0000111111111100",
-    "0001111111111100",
-    "0001111111111000",
-    "0000111111110000",
-    "0000011111100000",
     "0000001111000000",
-    "0000000110000000",
-    "0000001100000000",
-    "0000011000000000",
-    "0000111000000000",
-    "0001101100000000",
-    "0001000100000000",
+    "0000111111110000",
+    "0001111111111000",
+    "0011111111111100",
+    "0011111111111100",
+    "0001111111111000",
+    "0000111111100000",
+    "0000011111000000",
+    "0000002220000000",
+    "0000002220000000",
+    "0000002220000000",
+    "0000022222000000",
+    "0000222222200000",
+    "0002220002220000",
+    "0000000000000000",
 ]
 DROP = [
     "0000000100000000",
@@ -130,21 +133,21 @@ SHIELD = [
 ]
 
 ARMOR = [
-    "0000011111100000",
+    "0000000000000000",
+    "0000010000100000",
+    "0000111001110000",
     "0001111111111000",
     "0011111111111100",
     "0111111111111110",
-    "1111111111111111",
-    "1111111111111111",
-    "1111111111111111",
-    "1111111111111111",
+    "0111122112211110",
+    "0111122112211110",
+    "0111122112211110",
+    "0111122112211110",
     "0111111111111110",
+    "0011111111111100",
     "0011111111111100",
     "0001111111111000",
     "0000111111110000",
-    "0000111111110000",
-    "0000011111100000",
-    "0000011111100000",
     "0000000000000000",
 ]
 BOLT = [
@@ -187,14 +190,14 @@ THERMOMETER = [
 icon_from_mask("nexora_hud_heart_full.png", HEART, "#ef5368")
 icon_from_mask("nexora_hud_heart_half.png", HEART, "#ef5368", half=True)
 icon_from_mask("nexora_hud_heart_empty.png", HEART, "#53606c", empty=True)
-icon_from_mask("nexora_hud_food_full.png", FOOD, "#e9a34e")
-icon_from_mask("nexora_hud_food_half.png", FOOD, "#e9a34e", half=True)
+icon_from_mask("nexora_hud_food_full.png", FOOD, "#e9a34e", accent="#f4e5bd")
+icon_from_mask("nexora_hud_food_half.png", FOOD, "#e9a34e", half=True, accent="#f4e5bd")
 icon_from_mask("nexora_hud_food_empty.png", FOOD, "#53606c", empty=True)
 icon_from_mask("nexora_hud_drop_full.png", DROP, "#48b9ee")
 icon_from_mask("nexora_hud_drop_half.png", DROP, "#48b9ee", half=True)
 icon_from_mask("nexora_hud_drop_empty.png", DROP, "#53606c", empty=True)
-icon_from_mask("nexora_hud_armor_full.png", ARMOR, "#9bc9e2")
-icon_from_mask("nexora_hud_armor_half.png", ARMOR, "#9bc9e2", half=True)
+icon_from_mask("nexora_hud_armor_full.png", ARMOR, "#9bc9e2", accent="#d4e7f2")
+icon_from_mask("nexora_hud_armor_half.png", ARMOR, "#9bc9e2", half=True, accent="#d4e7f2")
 icon_from_mask("nexora_hud_armor_empty.png", ARMOR, "#53606c", empty=True)
 icon_from_mask("nexora_hud_shield_full.png", SHIELD, "#b9d2df")
 icon_from_mask("nexora_hud_shield_empty.png", SHIELD, "#53606c", empty=True)
