@@ -342,7 +342,6 @@ expected = [
     "nexora_hud_effect_empty.png",
     "nexora_hud_xp_full.png", "nexora_hud_xp_empty.png",
     "nexora_hud_temperature_gradient.png", "nexora_hud_temperature_marker.png",
-    "nexora_hud_compass.png",
     "nexora_hud_compass_rose.png", "nexora_hud_compass_needle.png",
 ]
 for filename in expected:
