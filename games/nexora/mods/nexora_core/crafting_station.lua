@@ -67,8 +67,8 @@ local function station_slot_tooltip(fs, inv, listname, index, x, y)
 	if not stack or stack:is_empty() then return end
 	local def = stack:get_definition()
 	local description = (def and def.description) or stack:get_name()
-	local text = description .. "\\nCantidad: " .. tostring(stack:get_count()) ..
-		"\\nID: " .. stack:get_name()
+	local text = description .. "\nCantidad: " .. tostring(stack:get_count()) ..
+		"\nID: " .. stack:get_name()
 	table.insert(fs, "tooltip[" .. string.format("%.2f", x) .. "," ..
 		string.format("%.2f", y) .. ";1,1;" ..
 		minetest.formspec_escape(text) .. ";#090e14;#ffffff]")

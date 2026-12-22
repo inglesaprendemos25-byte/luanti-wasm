@@ -32,8 +32,8 @@ local function slot_tooltip(fs, inv, listname, index, x, y)
 	if not stack or stack:is_empty() then return end
 	local def = stack:get_definition()
 	local description = (def and def.description) or stack:get_name()
-	local text = description .. "\\nCantidad: " .. tostring(stack:get_count()) ..
-		"\\nID: " .. stack:get_name()
+	local text = description .. "\nCantidad: " .. tostring(stack:get_count()) ..
+		"\nID: " .. stack:get_name()
 	table.insert(fs, "tooltip[" .. string.format("%.2f", x) .. "," ..
 		string.format("%.2f", y) .. ";1,1;" .. esc(text) ..
 		";#090e14;#ffffff]")
@@ -529,4 +529,4 @@ minetest.register_on_leaveplayer(function(player)
 	inventory_snapshots[name] = nil
 end)
 
-minetest.log("action", "[NEXORA] Inventario 2x2, equipo, vista 3D y libro de recetas cargados.")
+minetest.log("action", "[NEXORA] Inventario 2x2, equipo, vista previa y libro de recetas cargados.")
