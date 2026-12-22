@@ -1,0 +1,428 @@
+-- NEXORA CORE: inventario, equipo y libro de recetas.
+-- API nativa de Luanti; sin dependencias externas.
+
+local modname = minetest.get_current_modname() or "nexora_core"
+local BOOK_FORM = modname .. ":recipe_book"
+local PAGE_SIZE = 20
+local book_state = {}
+
+local categories = {
+	{ id = "all", label = "Todo" },
+	{ id = "tools", label = "Herr." },
+	{ id = "blocks", label = "Bloques" },
+	{ id = "food", label = "Comida / varios" },
+	{ id = "mechanisms", label = "Mec." },
+}
+
+local equipment_groups = {
+	armor_head = {"armor_head"},
+	armor_chest = {"armor_torso", "armor_chest"},
+	armor_legs = {"armor_legs"},
+	armor_feet = {"armor_feet"},
+	offhand = {"shield", "offhand", "nexora_offhand"},
+}
+
+local function esc(value)
+	return minetest.formspec_escape(tostring(value or ""))
+end
+
+local function ensure_player_lists(player)
+	local inv = player:get_inventory()
+	if not inv then return end
+	inv:set_size("main", 36)
+	inv:set_size("craft", 4)
+	inv:set_size("craftpreview", 1)
+	for listname in pairs(equipment_groups) do
+		inv:set_size(listname, 1)
+	end
+end
+
+local function player_inventory_formspec()
+	return table.concat({
+		"formspec_version[6]",
+		"size[12.5,11.55]",
+		"bgcolor[#111923;true]",
+		"listcolors[#263747;#3d566c;#0b1118;#0b1118;#f4f7fb]",
+		"box[0.15,0.15;12.2,11.15;#172330]",
+		"label[0.45,0.35;NEXORA  /  INVENTARIO]",
+		"label[0.35,0.92;ARMADURA]",
+		"label[0.24,1.7;Casco]",
+		"label[0.24,2.75;Peto]",
+		"label[0.24,3.8;Pantalón]",
+		"label[0.24,4.85;Botas]",
+		"list[current_player;armor_head;1.25,1.48;1,1;]",
+		"list[current_player;armor_chest;1.25,2.53;1,1;]",
+		"list[current_player;armor_legs;1.25,3.58;1,1;]",
+		"list[current_player;armor_feet;1.25,4.63;1,1;]",
+		"model[2.65,1.0;2.2,4.5;avatar;models/nexora_inventory_preview.glb;;0,180;false;false]",
+		"label[0.25,5.95;Mano secundaria]",
+		"list[current_player;offhand;1.25,5.7;1,1;]",
+		"label[5.3,0.72;FABRICACIÓN  /  2 x 2]",
+		"list[current_player;craft;5.65,1.35;2,2;]",
+		"label[8.35,2.0;→]",
+		"list[current_player;craftpreview;8.95,1.85;1,1;]",
+		"image_button[10.45,1.35;0.9,0.9;nexora_recipe_book.png;open_recipe_book;]",
+		"tooltip[open_recipe_book;Abrir libro de recetas;#101820;#ffffff]",
+		"label[0.45,6.45;INVENTARIO PRINCIPAL  /  27 ESPACIOS]",
+		"list[current_player;main;0.5,6.8;9,3;9]",
+		"label[0.45,10.0;BARRA RÁPIDA  /  9 ESPACIOS]",
+		"list[current_player;main;0.5,10.3;9,1;]",
+		"listring[current_player;main]",
+		"listring[current_player;craft]",
+		"listring[current_player;offhand]",
+	})
+end
+
+local function classify_item(item_name)
+	if minetest.get_item_group(item_name, "tool") > 0
+		or minetest.get_item_group(item_name, "weapon") > 0
+		or item_name:find(":pick_", 1, true)
+		or item_name:find(":axe_", 1, true)
+		or item_name:find(":shovel_", 1, true)
+		or item_name:find(":sword_", 1, true) then
+		return "tools"
+	end
+	if minetest.get_item_group(item_name, "mechanism") > 0
+		or minetest.get_item_group(item_name, "mesecon") > 0
+		or minetest.get_item_group(item_name, "technic_machine") > 0 then
+		return "mechanisms"
+	end
+	if minetest.registered_nodes[item_name] then return "blocks" end
+	return "food"
+end
+
+local function first_normal_recipe(item_name)
+	if type(minetest.get_all_craft_recipes) ~= "function" then return nil end
+	for _, recipe in ipairs(minetest.get_all_craft_recipes(item_name) or {}) do
+		if recipe.method == "normal" then return recipe end
+	end
+	return nil
+end
+
+local function count_inventory(inv, counts, listname)
+	if not inv then return end
+	for _, stack in ipairs(inv:get_list(listname) or {}) do
+		if stack and not stack:is_empty() then
+			local name = stack:get_name()
+			counts[name] = (counts[name] or 0) + stack:get_count()
+		end
+	end
+end
+
+local function inventory_counts(player, extra_inventory)
+	local counts = {}
+	local inv = player:get_inventory()
+	count_inventory(inv, counts, "main")
+	count_inventory(inv, counts, "craft")
+	count_inventory(extra_inventory, counts, "craft")
+	return counts
+end
+
+local function recipe_is_available(recipe, stock)
+	if not recipe or recipe.method ~= "normal" then return false end
+	local counts = {}
+	for name, amount in pairs(stock) do counts[name] = amount end
+	local needed = {}
+	for _, ingredient in pairs(recipe.items or {}) do
+		if ingredient and ingredient ~= "" then
+			needed[ingredient] = (needed[ingredient] or 0) + 1
+		end
+	end
+	for ingredient, amount in pairs(needed) do
+		local remaining = amount
+		if ingredient:sub(1, 6) == "group:" then
+			local group_name = ingredient:sub(7)
+			local matching = {}
+			for item_name in pairs(counts) do
+				if minetest.get_item_group(item_name, group_name) > 0 then
+					table.insert(matching, item_name)
+				end
+			end
+			table.sort(matching)
+			for _, item_name in ipairs(matching) do
+				local used = math.min(remaining, counts[item_name] or 0)
+				counts[item_name] = (counts[item_name] or 0) - used
+				remaining = remaining - used
+				if remaining <= 0 then break end
+			end
+		else
+			local used = math.min(remaining, counts[ingredient] or 0)
+			counts[ingredient] = (counts[ingredient] or 0) - used
+			remaining = remaining - used
+		end
+		if remaining > 0 then return false end
+	end
+	return true
+end
+
+local function build_catalog(player, state)
+	local entries = {}
+	local stock = inventory_counts(player, state.extra_inventory)
+	for item_name, def in pairs(minetest.registered_items) do
+		local recipe = first_normal_recipe(item_name)
+		if recipe then
+			local category = classify_item(item_name)
+			local query = string.lower(state.query or "")
+			local search_text = string.lower((def.description or "") .. " " .. item_name)
+			local category_ok = state.category == "all" or state.category == category
+			local search_ok = query == "" or search_text:find(query, 1, true) ~= nil
+			local available = recipe_is_available(recipe, stock)
+			if category_ok and search_ok and (not state.only_craftable or available) then
+				table.insert(entries, {
+					name = item_name, def = def, recipe = recipe,
+					category = category, available = available,
+				})
+			end
+		end
+	end
+	table.sort(entries, function(a, b)
+		local an = string.lower(a.def.description or a.name)
+		local bn = string.lower(b.def.description or b.name)
+		if an == bn then return a.name < b.name end
+		return an < bn
+	end)
+	return entries
+end
+
+local function tool_stats(def)
+	local lines = {}
+	local caps = def and def.tool_capabilities
+	if not caps then return lines end
+	local damage = caps.damage_groups and caps.damage_groups.fleshy
+	if damage then table.insert(lines, "Daño: " .. tostring(damage)) end
+	if caps.full_punch_interval then
+		table.insert(lines, "Intervalo: " .. tostring(caps.full_punch_interval) .. " s")
+	end
+	local names = {}
+	for group_name in pairs(caps.groupcaps or {}) do table.insert(names, group_name) end
+	table.sort(names)
+	if names[1] then
+		local group = caps.groupcaps[names[1]]
+		local times = group.times or {}
+		local dig_time = times[3] or times[2] or times[1]
+		table.insert(lines, "Uso: " .. names[1] ..
+			(dig_time and (" / " .. tostring(dig_time) .. " s") or ""))
+		if group.uses then table.insert(lines, "Durabilidad: " .. tostring(group.uses)) end
+	end
+	return lines
+end
+
+local function recipe_tooltip(entry)
+	local output = ItemStack(entry.recipe.output or entry.name)
+	local lines = {
+		entry.def.description or entry.name,
+		"Cantidad: " .. tostring(output:get_count()),
+		"ID: " .. entry.name,
+	}
+	for _, stat in ipairs(tool_stats(entry.def)) do table.insert(lines, stat) end
+	return table.concat(lines, "\n")
+end
+
+local function ingredient_description(ingredient)
+	if not ingredient or ingredient == "" then return nil end
+	if ingredient:sub(1, 6) == "group:" then
+		return "Grupo: " .. ingredient:sub(7)
+	end
+	local def = minetest.registered_items[ingredient]
+	if def and def.description and def.description ~= "" then
+		return def.description .. " (" .. ingredient .. ")"
+	end
+	return ingredient
+end
+
+local function render_recipe_book(player, state)
+	local entries = build_catalog(player, state)
+	local page_count = math.max(1, math.ceil(#entries / PAGE_SIZE))
+	state.page = math.max(1, math.min(state.page or 1, page_count))
+	local first = (state.page - 1) * PAGE_SIZE + 1
+	local last = math.min(first + PAGE_SIZE - 1, #entries)
+	state.visible = {}
+	local fs = {
+		"formspec_version[6]", "size[12.5,10.0]",
+		"bgcolor[#101820;true]",
+		"listcolors[#263747;#3d566c;#101820;#090e14;#ffffff]",
+		"box[0.15,0.15;12.2,9.65;#172431]",
+		"label[0.45,0.35;NEXORA  /  LIBRO DE RECETAS]",
+		"field[0.5,1.2;4.0,0.7;recipe_search;Search...;" .. esc(state.query) .. "]",
+		"button[4.6,1.1;1.2,0.7;apply_search;Buscar]",
+		"checkbox[6.0,1.32;recipe_only;Solo fabricable;" ..
+			(state.only_craftable and "true" or "false") .. "]",
+	}
+	local tab_x = 0.45
+	for _, category in ipairs(categories) do
+		table.insert(fs, "style[cat_" .. category.id ..
+			";bgcolor=" .. (state.category == category.id and "#2c8754" or "#2a3a49") ..
+			";textcolor=#ffffff]")
+		table.insert(fs, "button[" .. string.format("%.2f", tab_x) ..
+			",2.0;1.3,0.62;cat_" .. category.id .. ";" .. esc(category.label) .. "]")
+		tab_x = tab_x + 1.33
+	end
+	table.insert(fs, "box[0.35,2.75;6.35,6.15;#202f3d]")
+	table.insert(fs, "label[0.55,2.86;RECETAS  /  " .. tostring(#entries) .. "]")
+	for entry_index = first, last do
+		local entry = entries[entry_index]
+		local slot = entry_index - first + 1
+		state.visible[slot] = entry.name
+		local col = (slot - 1) % 5
+		local row = math.floor((slot - 1) / 5)
+		local x = 0.55 + col * 1.22
+		local y = 3.2 + row * 1.32
+		table.insert(fs, "item_image_button[" .. string.format("%.2f", x) .. "," ..
+			string.format("%.2f", y) .. ";0.82,0.82;" .. esc(entry.name) ..
+			";select_" .. tostring(slot) .. ";]")
+		table.insert(fs, "tooltip[select_" .. tostring(slot) .. ";" ..
+			esc(recipe_tooltip(entry)) .. ";#090e14;#ffffff]")
+		local short_name = entry.def.description or entry.name
+		if #short_name > 15 then short_name = short_name:sub(1, 13) .. ".." end
+		table.insert(fs, "label[" .. string.format("%.2f", x - 0.08) .. "," ..
+			string.format("%.2f", y + 0.82) .. ";" .. esc(short_name) .. "]")
+	end
+	table.insert(fs, "box[6.9,2.75;5.25,6.15;#202f3d]")
+	local selected
+	if state.selected then
+		for _, entry in ipairs(entries) do
+			if entry.name == state.selected then selected = entry break end
+		end
+	end
+	if not selected and entries[first] then
+		selected = entries[first]
+		state.selected = selected.name
+	end
+	if selected then
+		local output = ItemStack(selected.recipe.output or selected.name)
+		table.insert(fs, "item_image[7.2,3.1;1.05,1.05;" .. esc(selected.name) .. "]")
+		table.insert(fs, "label[8.45,3.15;" .. esc(selected.def.description or selected.name) .. "]")
+		table.insert(fs, "label[7.2,4.0;ID: " .. esc(selected.name) .. "]")
+		table.insert(fs, "label[7.2,4.35;Salida: " .. esc(output:to_string()) .. "]")
+		table.insert(fs, "label[7.2,4.75;MATERIALES]")
+		local row = 0
+		for i = 1, 9 do
+			local ingredient = selected.recipe.items and selected.recipe.items[i]
+			local description = ingredient_description(ingredient)
+			if description then
+				table.insert(fs, "label[7.25," .. string.format("%.2f", 5.1 + row * 0.32) ..
+					";- " .. esc(description) .. "]")
+				row = row + 1
+			end
+		end
+		table.insert(fs, "label[7.2,8.22;" ..
+			(selected.available and "Materiales disponibles" or "Faltan materiales") .. "]")
+		local stat_row = 0
+		for _, stat in ipairs(tool_stats(selected.def)) do
+			table.insert(fs, "label[9.25," .. string.format("%.2f", 8.22 + stat_row * 0.27) ..
+				";" .. esc(stat) .. "]")
+			stat_row = stat_row + 1
+		end
+	else
+		table.insert(fs, "label[7.3,3.25;No hay recetas que coincidan.]")
+	end
+	table.insert(fs, "label[0.5,9.12;Página " .. tostring(state.page) .. " / " .. tostring(page_count) .. "]")
+	table.insert(fs, "button[3.25,9.0;1.35,0.62;page_prev;Anterior]")
+	table.insert(fs, "button[4.72,9.0;1.35,0.62;page_next;Siguiente]")
+	table.insert(fs, "button_exit[10.65,9.0;1.15,0.62;close_book;Cerrar]")
+	minetest.show_formspec(player:get_player_name(), BOOK_FORM, table.concat(fs))
+end
+
+local function show_recipe_book(player, extra_inventory, return_callback)
+	if not player or not player:is_player() then return end
+	local name = player:get_player_name()
+	local state = book_state[name] or {
+		category = "all", query = "", only_craftable = false, page = 1,
+	}
+	state.extra_inventory = extra_inventory
+	state.return_callback = return_callback
+	book_state[name] = state
+	render_recipe_book(player, state)
+end
+
+_G.nexora_ui = {
+	show_recipe_book = show_recipe_book,
+	refresh_inventory = function(player)
+		if not player or not player:is_player() then return end
+		ensure_player_lists(player)
+		player:set_inventory_formspec(player_inventory_formspec())
+	end,
+}
+
+if type(minetest.register_allow_player_inventory_action) == "function" then
+	minetest.register_allow_player_inventory_action(function(player, action, inv, info)
+		local target_list, stack, amount
+		if action == "move" then
+			target_list = info.to_list
+			stack = inv:get_stack(info.from_list, info.from_index)
+			amount = math.min(info.count or 1, 1)
+		elseif action == "put" then
+			target_list = info.listname
+			stack = info.stack
+			amount = 1
+		end
+		local allowed = equipment_groups[target_list]
+		if not allowed then return end
+		if not stack or stack:is_empty() then return 0 end
+		for _, group_name in ipairs(allowed) do
+			if minetest.get_item_group(stack:get_name(), group_name) > 0 then
+				return amount
+			end
+		end
+		return 0
+	end)
+end
+
+minetest.register_on_player_receive_fields(function(player, formname, fields)
+	local name = player:get_player_name()
+	if formname == "" then
+		if fields.open_recipe_book then
+			show_recipe_book(player)
+			return true
+		end
+		return false
+	end
+	if formname ~= BOOK_FORM then return false end
+	local state = book_state[name] or {
+		category = "all", query = "", only_craftable = false, page = 1,
+	}
+	book_state[name] = state
+	if fields.close_book or fields.quit then
+		local return_callback = state.return_callback
+		book_state[name] = nil
+		if type(return_callback) == "function" then return_callback(player) end
+		return true
+	end
+	if fields.recipe_search ~= nil then state.query = fields.recipe_search end
+	if fields.recipe_only ~= nil then state.only_craftable = fields.recipe_only == "true" end
+	if fields.apply_search then state.page = 1 end
+	for _, category in ipairs(categories) do
+		if fields["cat_" .. category.id] then
+			state.category = category.id
+			state.page = 1
+		end
+	end
+	if fields.page_prev then state.page = math.max(1, state.page - 1) end
+	if fields.page_next then state.page = state.page + 1 end
+	for i = 1, PAGE_SIZE do
+		if fields["select_" .. tostring(i)] and state.visible and state.visible[i] then
+			state.selected = state.visible[i]
+			break
+		end
+	end
+	render_recipe_book(player, state)
+	return true
+end)
+
+minetest.register_on_joinplayer(function(player)
+	ensure_player_lists(player)
+	local name = player:get_player_name()
+	minetest.after(0.15, function()
+		local current = minetest.get_player_by_name(name)
+		if current and type(current.set_inventory_formspec) == "function" then
+			ensure_player_lists(current)
+			current:set_inventory_formspec(player_inventory_formspec())
+		end
+	end)
+end)
+
+minetest.register_on_leaveplayer(function(player)
+	book_state[player:get_player_name()] = nil
+end)
+
+minetest.log("action", "[NEXORA] Inventario 2x2, equipo, vista 3D y libro de recetas cargados.")

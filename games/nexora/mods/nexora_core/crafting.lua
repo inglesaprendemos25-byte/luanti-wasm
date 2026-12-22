@@ -79,4 +79,13 @@ minetest.register_craft({
 	}
 })
 
+-- Cuatro tablas en cuadrado -> mesa de trabajo 3x3.
+minetest.register_craft({
+	output = modname .. ":crafting_table",
+	recipe = {
+		{modname .. ":planks", modname .. ":planks"},
+		{modname .. ":planks", modname .. ":planks"}
+	}
+})
+
 minetest.log("action", "[NEXORA] Sistema de fabricacion registrado")

@@ -5,7 +5,7 @@ local modname = minetest.get_current_modname() or "nexora_core"
 -- La madera se tala a mano; las tablas y palos permiten fabricar este pico.
 minetest.register_tool(modname .. ":pick_wood", {
 	description = "Pico de madera NEXORA",
-	inventory_image = "nexora_wood_side.png",
+	inventory_image = "nexora_tool_pick_wood.png",
 	tool_capabilities = {
 		full_punch_interval = 1.2,
 		max_drop_level = 0,
@@ -18,7 +18,7 @@ minetest.register_tool(modname .. ":pick_wood", {
 
 minetest.register_tool(modname .. ":pick_stone", {
 	description = "Pico de piedra NEXORA",
-	inventory_image = "nexora_stone.png",
+	inventory_image = "nexora_tool_pick_stone.png",
 	tool_capabilities = {
 		full_punch_interval = 1.0,
 		max_drop_level = 1,

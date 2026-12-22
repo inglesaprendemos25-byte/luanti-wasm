@@ -24,6 +24,8 @@ dofile(modpath .. "/tools.lua")
 dofile(modpath .. "/inventory.lua")
 dofile(modpath .. "/character_model.lua")
 dofile(modpath .. "/mapgen.lua")
+dofile(modpath .. "/inventory_ui.lua")
+dofile(modpath .. "/crafting_station.lua")
 
 minetest.register_chatcommand("nexora_status", {
 	params = "",
