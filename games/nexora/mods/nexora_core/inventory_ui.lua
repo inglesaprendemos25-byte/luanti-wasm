@@ -54,7 +54,7 @@ local function player_inventory_formspec()
 		"list[current_player;armor_chest;1.25,2.53;1,1;]",
 		"list[current_player;armor_legs;1.25,3.58;1,1;]",
 		"list[current_player;armor_feet;1.25,4.63;1,1;]",
-		"model[2.65,1.0;2.2,4.5;avatar;models/nexora_inventory_preview.glb;;0,180;false;false]",
+		"image[2.65,1.0;2.2,4.5;nexora_player_preview.png]",
 		"label[0.25,5.95;Mano secundaria]",
 		"list[current_player;offhand;1.25,5.7;1,1;]",
 		"label[5.3,0.72;FABRICACIÓN  /  2 x 2]",

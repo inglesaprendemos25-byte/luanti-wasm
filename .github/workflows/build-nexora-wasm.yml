@@ -93,15 +93,15 @@ jobs:
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/inventory_ui.lua' > /tmp/nexora-inventory-ui.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/crafting_station.lua' > /tmp/nexora-crafting-station.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/tools.lua' > /tmp/nexora-tools.lua
-          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/models/nexora_inventory_preview.glb' > /tmp/nexora-inventory-preview.glb
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/textures/nexora_player_preview.png' > /tmp/nexora-player-preview.png
           test -s /tmp/nexora-inventory-ui.lua
           test -s /tmp/nexora-crafting-station.lua
-          test -s /tmp/nexora-inventory-preview.glb
-          python3 -c "import json,pathlib,struct; d=pathlib.Path('/tmp/nexora-inventory-preview.glb').read_bytes(); assert d[:4]==b'glTF' and struct.unpack_from('<I',d,4)[0]==2 and struct.unpack_from('<I',d,8)[0]==len(d); n,t=struct.unpack_from('<II',d,12); assert t==0x4e4f534a; g=json.loads(d[20:20+n].decode('utf-8')); assert g.get('asset',{}).get('version')=='2.0' and len(g.get('nodes',[]))>=1"
+          test -s /tmp/nexora-player-preview.png
+          python3 -c "import pathlib; assert pathlib.Path('/tmp/nexora-player-preview.png').read_bytes().startswith(bytes.fromhex('89504e470d0a1a0a'))"
           grep -Fq 'nexora_recipe_book.png' /tmp/nexora-inventory-ui.lua
           grep -Fq 'nexora_tool_pick_wood.png' /tmp/nexora-tools.lua
           grep -Fq 'nexora_tool_pick_stone.png' /tmp/nexora-tools.lua
-          grep -Fq 'models/nexora_inventory_preview.glb' /tmp/nexora-inventory-ui.lua
+          grep -Fq 'nexora_player_preview.png' /tmp/nexora-inventory-ui.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/minetest.conf' > /tmp/nexora-minetest.conf
           if grep -Fq 'nexora_core:mushrooms_brown_mushroom' /tmp/nexora-mapgen.lua; then
             echo "ERROR: mapgen.lua intenta usar el hongo marron (craftitem) como nodo del terreno." >&2
@@ -234,7 +234,7 @@ jobs:
           grep -Fq 'textures/nexora_tool_pick_wood.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_tool_pick_stone.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_recipe_book.png' /tmp/nexora-pack-contents.txt
-          grep -Fq 'models/nexora_inventory_preview.glb' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_player_preview.png' /tmp/nexora-pack-contents.txt
           echo "NEXORA HTML bundle and survival systems verified."
 
       - name: Upload NEXORA website artifact
