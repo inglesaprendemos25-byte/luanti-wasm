@@ -217,6 +217,10 @@ segment("nexora_hud_energy_empty.png", 10, 8, "#354653")
 segment("nexora_hud_xp_full.png", 10, 4, "#65d58e")
 segment("nexora_hud_xp_empty.png", 10, 4, "#283b33")
 
+# Invisible icon used while the active-effects panel has no effect in that slot.
+write_png("nexora_hud_effect_empty.png", 16, 16,
+          [[(0, 0, 0, 0) for _ in range(16)] for _ in range(16)])
+
 
 def temperature_gradient():
     width, height = 132, 8
@@ -335,6 +339,7 @@ expected = [
     "nexora_hud_panel_mission.png", "nexora_hud_panel_world.png",
     "nexora_hud_panel_effects.png", "nexora_hud_panel_meter.png",
     "nexora_hud_energy_full.png", "nexora_hud_energy_empty.png",
+    "nexora_hud_effect_empty.png",
     "nexora_hud_xp_full.png", "nexora_hud_xp_empty.png",
     "nexora_hud_temperature_gradient.png", "nexora_hud_temperature_marker.png",
     "nexora_hud_compass.png",
