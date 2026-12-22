@@ -63,7 +63,6 @@ jobs:
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/nodes.lua' > /tmp/nexora-nodes.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/inventory.lua' > /tmp/nexora-inventory.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/mapgen.lua' > /tmp/nexora-mapgen.lua
-          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/survival.lua' > /tmp/nexora-survival.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/minetest.conf' > /tmp/nexora-minetest.conf
           if grep -Fq 'nexora_core:mushrooms_brown_mushroom' /tmp/nexora-mapgen.lua; then
             echo "ERROR: mapgen.lua intenta usar el hongo marron (craftitem) como nodo del terreno." >&2
@@ -75,6 +74,12 @@ jobs:
           grep -Fq 'nexora_hud_heart_full.png' /tmp/nexora-survival.lua
           grep -Fq 'nexora_hud_drop_full.png' /tmp/nexora-survival.lua
           grep -Fq 'nexora_hud_temperature_gradient.png' /tmp/nexora-survival.lua
+          grep -Fq 'api.add_experience' /tmp/nexora-survival.lua
+          grep -Fq 'register_on_dignode' /tmp/nexora-survival.lua
+          if grep -Eiq 'SED \\[|ENERGIA \\[' /tmp/nexora-survival.lua; then
+            echo "ERROR: el HUD contiene el antiguo texto plano de sed/energia." >&2
+            exit 1
+          fi
           grep -Fq 'hud_elem_type = "compass"' /tmp/nexora-survival.lua
           grep -Fq 'register_on_dignode' /tmp/nexora-survival.lua
           grep -Fq 'enable_minimap = true' /tmp/nexora-minetest.conf
@@ -96,7 +101,7 @@ jobs:
           grep -Fq 'liquidtype = "source"' /tmp/nexora-nodes.lua
           grep -Fq 'nexora_water.png' /tmp/nexora-nodes.lua
           grep -Fq 'nexora_spawn_well_v1' /tmp/nexora-inventory.lua
-          grep -Fq 'SAFE_SPAWN_VERSION = 7' /tmp/nexora-inventory.lua
+          grep -Fq 'SAFE_SPAWN_VERSION = 8' /tmp/nexora-inventory.lua
           tar --zstd -tf wasmgame/site/engine/packs/nexora.pack > /tmp/nexora-pack-contents.txt
           grep -Fq 'luanti/games/nexora/mods/nexora_core/textures/nexora_water.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_heart_full.png' /tmp/nexora-pack-contents.txt
