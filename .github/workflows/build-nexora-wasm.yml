@@ -46,6 +46,10 @@ jobs:
           grep -Fq 'description = "Pico de madera NEXORA"' games/nexora/mods/nexora_core/tools.lua
           grep -Fq 'output = modname .. ":pick_wood"' games/nexora/mods/nexora_core/crafting.lua
           grep -Fq 'groups = {cracky = 3}' games/nexora/mods/nexora_core/nodes.lua
+          grep -Fq 'cracky = {times = {[1] = 120.0, [2] = 90.0, [3] = 60.0}' games/nexora/mods/nexora_core/tools.lua
+          grep -Fq 'minetest.override_item("", {' games/nexora/mods/nexora_core/tools.lua
+          grep -Fq 'tools = {' games/nexora/mods/nexora_core/nodes.lua
+          grep -Fq 'modname .. ":pick_wood"' games/nexora/mods/nexora_core/nodes.lua
           if grep -Eq 'groups = \{crumbly =|groups = \{snappy =' games/nexora/mods/nexora_core/nodes.lua games/nexora/mods/nexora_core/flora.lua; then
             echo "ERROR: Hay bloques naturales con grupos de rotura manual no autorizados." >&2
             exit 1

@@ -1,6 +1,23 @@
 -- games/nexora/mods/nexora_core/tools.lua
 local modname = minetest.get_current_modname() or "nexora_core"
 
+-- La mano vacia puede romper bloques naturales lentamente.
+-- La herramienta adecuada reduce el tiempo y determina los drops.
+minetest.override_item("", {
+	tool_capabilities = {
+		full_punch_interval = 1.0,
+		max_drop_level = 0,
+		groupcaps = {
+			cracky = {times = {[1] = 120.0, [2] = 90.0, [3] = 60.0}, uses = 0, maxlevel = 3},
+			crumbly = {times = {[1] = 12.0, [2] = 9.0, [3] = 6.0}, uses = 0, maxlevel = 3},
+			choppy = {times = {[1] = 24.0, [2] = 18.0, [3] = 12.0}, uses = 0, maxlevel = 3},
+			snappy = {times = {[1] = 10.0, [2] = 7.0, [3] = 4.0}, uses = 0, maxlevel = 3},
+			oddly_breakable_by_hand = {times = {[1] = 8.0, [2] = 5.0, [3] = 3.0}, uses = 0, maxlevel = 3}
+		},
+		damage_groups = {fleshy = 1}
+	}
+})
+
 -- Pico de madera: primera herramienta de progresion.
 -- La madera se tala a mano; las tablas y palos permiten fabricar este pico.
 minetest.register_tool(modname .. ":pick_wood", {

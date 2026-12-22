@@ -3,6 +3,9 @@
 local modname = minetest.get_current_modname() or "nexora_core"
 local api = _G.nexora_core_api or {}
 
+-- Las plantas y hojas se pueden romper con la mano; los grupos de herramienta
+-- permiten que las herramientas especializadas las recojan mas rapido.
+
 -- category, id, name, kind, hunger. El orden coincide exactamente con el atlas.
 local catalog = {
 	{"plants", "bamboo", "Bambu", "plant", 0},

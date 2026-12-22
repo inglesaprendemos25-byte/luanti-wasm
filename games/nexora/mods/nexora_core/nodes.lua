@@ -34,7 +34,17 @@ minetest.register_node(modname .. ":stone", {
 	description = "Piedra NEXORA",
 	tiles = {"nexora_stone.png"},
 	is_ground_content = true,
-	groups = {cracky = 3}
+	groups = {cracky = 3},
+	-- Se puede romper a mano, pero solo los picos entregan piedra.
+	drop = {
+		max_items = 1,
+		items = {
+			{items = {modname .. ":stone"}, tools = {
+				modname .. ":pick_wood",
+				modname .. ":pick_stone"
+			}}
+		}
+	}
 })
 
 minetest.register_node(modname .. ":wood", {
