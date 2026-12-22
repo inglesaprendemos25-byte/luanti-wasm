@@ -23,6 +23,7 @@ local WATER_CANTEEN = modname .. ":canteen_water"
 
 local players = {}
 local hud = {}
+local hud_warnings = {}
 local physics_cache = {}
 local active_effects = {}
 
@@ -414,24 +415,113 @@ function api.get_respawn_point(player)
 	}
 end
 
+-- Luanti 5.18+ rechaza vectores incompletos. Normalizamos todas las
+-- coordenadas HUD antes de entregarlas al motor, aunque una futura textura
+-- o una nueva etiqueta venga con x/y ausentes o valores no numericos.
+local function hud_number(value, fallback)
+	local number = tonumber(value)
+	if not number or number ~= number or number == math.huge or number == -math.huge then
+		return fallback
+	end
+	return number
+end
+
+local function hud_vector2(value, defaults)
+	value = type(value) == "table" and value or {}
+	defaults = defaults or {x = 0, y = 0}
+	return {
+		x = hud_number(value.x, defaults.x),
+		y = hud_number(value.y, defaults.y),
+	}
+end
+
+local function sanitize_hud_definition(definition)
+	if type(definition) ~= "table" then
+		return nil
+	end
+
+	local safe = {}
+	for key, value in pairs(definition) do
+		safe[key] = value
+	end
+
+	-- Campos vectoriales obligatorios/estandarizados del HUD.
+	safe.position = hud_vector2(safe.position, {x = 0, y = 0})
+	safe.offset = hud_vector2(safe.offset, {x = 0, y = 0})
+	safe.alignment = hud_vector2(safe.alignment, {x = 0, y = 0})
+
+	-- Solo normalizar scale/size si el elemento los declara; se conserva
+	-- el comportamiento nativo cuando Luanti calcula el tamano automatico.
+	if safe.scale ~= nil then
+		safe.scale = hud_vector2(safe.scale, {x = 1, y = 1})
+	end
+	if safe.size ~= nil then
+		safe.size = hud_vector2(safe.size, {x = 1, y = 1})
+	end
+
+	return safe
+end
+
 local function ensure_hud_element(player, key, definition)
+	if not player or not player:is_player() then
+		return nil
+	end
+
 	local name = player:get_player_name()
 	hud[name] = hud[name] or {}
 	local id = hud[name][key]
-	if id and player:hud_get(id) then
-		return id
+
+	if id then
+		local get_ok, existing = pcall(function()
+			return player:hud_get(id)
+		end)
+		if get_ok and existing then
+			return id
+		end
+		hud[name][key] = nil
 	end
-	id = player:hud_add(definition)
-	hud[name][key] = id
-	return id
+
+	local safe_definition = sanitize_hud_definition(definition)
+	if not safe_definition then
+		minetest.log("error", "[NEXORA] Definicion HUD invalida para '" .. tostring(key) .. "'.")
+		return nil
+	end
+
+	local add_ok, new_id = pcall(function()
+		return player:hud_add(safe_definition)
+	end)
+	if not add_ok or not new_id then
+		if not hud_warnings[name .. ":" .. tostring(key)] then
+			minetest.log("error", "[NEXORA] No se pudo crear el elemento HUD '" ..
+				tostring(key) .. "': " .. tostring(new_id))
+			hud_warnings[name .. ":" .. tostring(key)] = true
+		end
+		return nil
+	end
+
+	hud[name][key] = new_id
+	return new_id
 end
 
 local function change_hud_element(player, key, field, value)
 	local name = player:get_player_name()
 	local player_hud = hud[name]
 	local id = player_hud and player_hud[key]
-	if id and player:hud_get(id) then
+	if not id then return end
+
+	if field == "position" or field == "offset" or field == "alignment" then
+		value = hud_vector2(value, {x = 0, y = 0})
+	elseif field == "scale" or field == "size" then
+		value = hud_vector2(value, {x = 1, y = 1})
+	end
+
+	local change_ok, change_error = pcall(function()
 		player:hud_change(id, field, value)
+	end)
+	if not change_ok and not hud_warnings[name .. ":" .. tostring(key) .. ":change"] then
+		minetest.log("warning", "[NEXORA] No se pudo actualizar el elemento HUD '" ..
+			tostring(key) .. "': " .. tostring(change_error))
+		hud_warnings[name .. ":" .. tostring(key) .. ":change"] = true
 	end
 end
 
@@ -589,20 +679,20 @@ local function update_hud(player)
 	ensure_hud_element(player, "mission_text", {
 		hud_elem_type = "text", position = {x = 0, y = 0},
 		alignment = {x = 1, y = 1}, offset = {x = 26, y = 22},
-		text = mission_text, number = 0xEAF2F7, size = {x = 1},
+		text = mission_text, number = 0xEAF2F7, size = {x = 1, y = 1},
 		z_index = 20, name = "NEXORA active mission",
 	})
 	ensure_hud_element(player, "world_text", {
 		hud_elem_type = "text", position = {x = 1, y = 0.29},
 		alignment = {x = -1, y = 1}, offset = {x = -180, y = 20},
-		text = world_text, number = 0xD9E6ED, size = {x = 1},
+		text = world_text, number = 0xD9E6ED, size = {x = 1, y = 1},
 		z_index = 20, name = "NEXORA coordinates biome time",
 	})
 	ensure_hud_element(player, "effects_text", {
 		hud_elem_type = "text", position = {x = 1, y = 0.47},
 		alignment = {x = -1, y = 1}, offset = {x = -158, y = 18},
 		text = "EFECTOS ACTIVOS",
-		number = 0xD9E6ED, size = {x = 1},
+		number = 0xD9E6ED, size = {x = 1, y = 1},
 		z_index = 20, name = "NEXORA active effects heading",
 	})
 	ensure_hud_element(player, "effect_icon_1", {
@@ -614,7 +704,7 @@ local function update_hud(player)
 	ensure_hud_element(player, "effect_line_1", {
 		hud_elem_type = "text", position = {x = 1, y = 0.47},
 		alignment = {x = -1, y = 1}, offset = {x = -142, y = 34},
-		text = effect_line_1, number = 0xD9E6ED, size = {x = 1},
+		text = effect_line_1, number = 0xD9E6ED, size = {x = 1, y = 1},
 		z_index = 20, name = "NEXORA active effect timer one",
 	})
 	ensure_hud_element(player, "effect_icon_2", {
@@ -626,7 +716,7 @@ local function update_hud(player)
 	ensure_hud_element(player, "effect_line_2", {
 		hud_elem_type = "text", position = {x = 1, y = 0.47},
 		alignment = {x = -1, y = 1}, offset = {x = -142, y = 50},
-		text = effect_line_2, number = 0xD9E6ED, size = {x = 1},
+		text = effect_line_2, number = 0xD9E6ED, size = {x = 1, y = 1},
 		z_index = 20, name = "NEXORA active effect timer two",
 	})
 
@@ -655,7 +745,7 @@ local function update_hud(player)
 	ensure_hud_element(player, "temperature_text", {
 		hud_elem_type = "text", position = {x = 1, y = 1},
 		alignment = {x = -1, y = -1}, offset = {x = -162, y = -62},
-		text = temperature_text, number = 0xF3F6F4, size = {x = 1},
+		text = temperature_text, number = 0xF3F6F4, size = {x = 1, y = 1},
 		z_index = 20, name = "NEXORA temperature value",
 	})
 	ensure_hud_element(player, "temperature_gradient", {
@@ -682,7 +772,7 @@ local function update_hud(player)
 	ensure_hud_element(player, "energy_text", {
 		hud_elem_type = "text", position = {x = 1, y = 1},
 		alignment = {x = -1, y = -1}, offset = {x = -162, y = -134},
-		text = energy_text, number = 0xF3F6F4, size = {x = 1},
+		text = energy_text, number = 0xF3F6F4, size = {x = 1, y = 1},
 		z_index = 20, name = "NEXORA energy value",
 	})
 	ensure_hud_element(player, "energy_bar", {
@@ -741,7 +831,7 @@ local function update_hud(player)
 		hud_elem_type = "text", position = {x = 0.5, y = 1},
 		alignment = {x = 0, y = -1}, offset = {x = 0, y = -105},
 		text = string.format("NIVEL %02d", level),
-		number = 0xEAF2F7, size = {x = 1},
+		number = 0xEAF2F7, size = {x = 1, y = 1},
 		z_index = 20, name = "NEXORA level",
 	})
 
@@ -863,12 +953,17 @@ minetest.register_craftitem(WATER_CANTEEN, {
 })
 
 local function create_player_state(player)
+	if not player or not player:is_player() then
+		return nil
+	end
+
 	local name = player:get_player_name()
 	local meta = player:get_meta()
 	get_hunger(player)
 	get_meta_value(player, "nexora_hydration", MAX_HYDRATION, MAX_HYDRATION)
 	get_meta_value(player, "nexora_energy", MAX_ENERGY, MAX_ENERGY)
 	get_meta_value(player, "nexora_body_temperature", 100, 50)
+
 	local state = {
 		hunger_elapsed = clamp(meta:get_float("nexora_hunger_elapsed"), 0, HUNGER_INTERVAL - 0.01),
 		hydration_elapsed = clamp(meta:get_float("nexora_hydration_elapsed"), 0, 0.99),
@@ -882,15 +977,32 @@ local function create_player_state(player)
 		body_temperature = get_body_temperature(player),
 		previous_vertical_speed = 0,
 	}
+
+	-- Publicar primero el estado completo: el primer update_hud() ya puede
+	-- consultar energia/temperatura y las tablas por jugador sin nil.
 	players[name] = state
+	hud[name] = hud[name] or {}
+	active_effects[name] = active_effects[name] or {}
+
 	if player.hud_set_flags then
-		player:hud_set_flags({
-			healthbar = false,
-			breathbar = false,
-			minimap = true,
-		})
+		local flags_ok, flags_error = pcall(function()
+			player:hud_set_flags({
+				healthbar = false,
+				breathbar = false,
+				minimap = true,
+			})
+		end)
+		if not flags_ok then
+			minetest.log("warning", "[NEXORA] No se pudieron ajustar las banderas HUD de " ..
+				name .. ": " .. tostring(flags_error))
+		end
 	end
-	update_hud(player)
+
+	local hud_ok, hud_error = pcall(update_hud, player)
+	if not hud_ok then
+		minetest.log("error", "[NEXORA] Error no fatal al inicializar el HUD de " ..
+			name .. ": " .. tostring(hud_error))
+	end
 	return state
 end
 
@@ -915,6 +1027,11 @@ minetest.register_on_leaveplayer(function(player)
 	end
 	players[name] = nil
 	hud[name] = nil
+	for warning_key in pairs(hud_warnings) do
+		if string.sub(warning_key, 1, #name + 1) == name .. ":" then
+			hud_warnings[warning_key] = nil
+		end
+	end
 	physics_cache[name] = nil
 	active_effects[name] = nil
 end)
