@@ -588,8 +588,8 @@ local function update_hud(player)
 		alignment = {x = -1, y = -1}, offset = {x = -184, y = -112},
 		direction = 0, text = "nexora_hud_energy_full.png",
 		text2 = "nexora_hud_energy_empty.png",
-		number = math.floor(energy / 5 + 0.5), item = 20,
-		size = {x = 16, y = 8}, z_index = 20,
+		number = math.floor(energy / 10 + 0.5), item = 10,
+		size = {x = 10, y = 8}, z_index = 20,
 		name = "NEXORA energy segments",
 	})
 
@@ -600,7 +600,7 @@ local function update_hud(player)
 		alignment = {x = 0, y = -1}, offset = {x = -168, y = -137},
 		direction = 0, text = "nexora_hud_heart_full.png",
 		text2 = "nexora_hud_heart_empty.png",
-		number = health, item = 20, size = {x = 16, y = 16},
+		number = math.ceil(health / 2), item = 10, size = {x = 16, y = 16},
 		z_index = 10, name = "NEXORA health",
 	})
 	ensure_hud_element(player, "hunger_bar", {
@@ -608,7 +608,7 @@ local function update_hud(player)
 		alignment = {x = 0, y = -1}, offset = {x = 168, y = -137},
 		direction = 0, text = "nexora_hud_food_full.png",
 		text2 = "nexora_hud_food_empty.png",
-		number = hunger, item = 20, size = {x = 16, y = 16},
+		number = math.ceil(hunger / 2), item = 10, size = {x = 16, y = 16},
 		z_index = 10, name = "NEXORA hunger",
 	})
 	ensure_hud_element(player, "armor_bar", {
@@ -616,7 +616,7 @@ local function update_hud(player)
 		alignment = {x = 0, y = -1}, offset = {x = -168, y = -160},
 		direction = 0, text = "nexora_hud_shield_full.png",
 		text2 = "nexora_hud_shield_empty.png",
-		number = 0, item = 20, size = {x = 16, y = 16},
+		number = 0, item = 10, size = {x = 16, y = 16},
 		z_index = 10, name = "NEXORA armor (awaiting equipment system)",
 	})
 	ensure_hud_element(player, "hydration_bar", {
@@ -624,7 +624,7 @@ local function update_hud(player)
 		alignment = {x = 0, y = -1}, offset = {x = 168, y = -160},
 		direction = 0, text = "nexora_hud_drop_full.png",
 		text2 = "nexora_hud_drop_empty.png",
-		number = hydration, item = 20, size = {x = 16, y = 16},
+		number = math.ceil(hydration / 2), item = 10, size = {x = 16, y = 16},
 		z_index = 10, name = "NEXORA hydration",
 	})
 	ensure_hud_element(player, "experience_bar", {
@@ -637,7 +637,7 @@ local function update_hud(player)
 	})
 	ensure_hud_element(player, "level_text", {
 		hud_elem_type = "text", position = {x = 0.5, y = 1},
-		alignment = {x = 0, y = -1}, offset = {x = 0, y = -119},
+		alignment = {x = 0, y = -1}, offset = {x = 0, y = -105},
 		text = string.format("NIVEL %02d", level),
 		number = 0xEAF2F7, size = {x = 1},
 		z_index = 20, name = "NEXORA level",
@@ -649,10 +649,10 @@ local function update_hud(player)
 	change_hud_element(player, "temperature_text", "text", temperature_text)
 	change_hud_element(player, "energy_text", "text", energy_text)
 	change_hud_element(player, "temperature_marker", "offset", {x = marker_x, y = -41})
-	change_hud_element(player, "health_bar", "number", health)
-	change_hud_element(player, "hunger_bar", "number", hunger)
-	change_hud_element(player, "hydration_bar", "number", hydration)
-	change_hud_element(player, "energy_bar", "number", math.floor(energy / 5 + 0.5))
+	change_hud_element(player, "health_bar", "number", math.ceil(health / 2))
+	change_hud_element(player, "hunger_bar", "number", math.ceil(hunger / 2))
+	change_hud_element(player, "hydration_bar", "number", math.ceil(hydration / 2))
+	change_hud_element(player, "energy_bar", "number", math.floor(energy / 10 + 0.5))
 	change_hud_element(player, "experience_bar", "number", experience_halves)
 	change_hud_element(player, "level_text", "text", string.format("NIVEL %02d", level))
 end
