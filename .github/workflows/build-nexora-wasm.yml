@@ -31,6 +31,8 @@ jobs:
           python3 games/nexora/assets/generate_hud_assets.py /tmp/nexora-hud-assets
           test -s /tmp/nexora-hud-assets/nexora_hud_heart_full.png
           test -s /tmp/nexora-hud-assets/nexora_hud_compass.png
+          test -s /tmp/nexora-hud-assets/nexora_hud_compass_rose.png
+          test -s /tmp/nexora-hud-assets/nexora_hud_compass_needle.png
           test -s /tmp/nexora-hud-assets/nexora_hud_temperature_gradient.png
           find games/nexora/mods/nexora_core -type f -name '*.lua' -print0 | xargs -0 -r -n1 luac5.1 -p
 
@@ -125,6 +127,8 @@ jobs:
           grep -Fq 'textures/nexora_hud_temperature_gradient.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_temperature_marker.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_compass.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_compass_rose.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_compass_needle.png' /tmp/nexora-pack-contents.txt
           echo "NEXORA HTML bundle and survival systems verified."
 
       - name: Upload NEXORA website artifact
