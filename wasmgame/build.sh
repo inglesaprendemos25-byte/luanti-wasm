@@ -300,6 +300,9 @@ if len(generated) != 143:
 print("Catálogo maestro NEXORA: 143 PNG de 16x16 extraídos y flora.lua actualizado.")
 PY
 
+# Crear iconos y paneles propios del HUD NEXORA (solo Python estandar).
+python3 "$asset_dir/generate_hud_assets.py" "$texture_dir"
+
 # Esta ruta es necesaria para empaquetar el juego en base.pack.
 inst=$work/minetest-wasm/build/luanti-install
 stage=$work/stage
