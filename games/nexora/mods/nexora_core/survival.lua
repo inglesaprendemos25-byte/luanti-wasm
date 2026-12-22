@@ -629,7 +629,7 @@ local function update_hud(player)
 	})
 	ensure_hud_element(player, "experience_bar", {
 		hud_elem_type = "statbar", position = {x = 0.5, y = 1},
-		alignment = {x = 0, y = -1}, offset = {x = -90, y = -105},
+		alignment = {x = 0, y = -1}, offset = {x = 0, y = -105},
 		direction = 0, text = "nexora_hud_xp_full.png",
 		text2 = "nexora_hud_xp_empty.png",
 		number = experience_halves, item = 20, size = {x = 15, y = 4},
