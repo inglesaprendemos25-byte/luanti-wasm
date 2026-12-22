@@ -33,6 +33,7 @@ jobs:
           test -s /tmp/nexora-hud-assets/nexora_hud_compass.png
           test -s /tmp/nexora-hud-assets/nexora_hud_compass_rose.png
           test -s /tmp/nexora-hud-assets/nexora_hud_compass_needle.png
+          test -s /tmp/nexora-hud-assets/nexora_hud_effect_empty.png
           test -s /tmp/nexora-hud-assets/nexora_hud_temperature_gradient.png
           find games/nexora/mods/nexora_core -type f -name '*.lua' -print0 | xargs -0 -r -n1 luac5.1 -p
 
@@ -78,12 +79,14 @@ jobs:
           grep -Fq 'nexora_hud_temperature_gradient.png' /tmp/nexora-survival.lua
           grep -Fq 'api.add_experience' /tmp/nexora-survival.lua
           grep -Fq 'register_on_dignode' /tmp/nexora-survival.lua
+          grep -Fq 'function api.add_status_effect(player, effect_id, label, duration, icon)' /tmp/nexora-survival.lua
+          grep -Fq 'function api.remove_status_effect(player, effect_id)' /tmp/nexora-survival.lua
+          grep -Fq 'format_effect_time(effect.remaining)' /tmp/nexora-survival.lua
           if grep -Eiq 'SED \\[|ENERGIA \\[' /tmp/nexora-survival.lua; then
             echo "ERROR: el HUD contiene el antiguo texto plano de sed/energia." >&2
             exit 1
           fi
           grep -Fq 'hud_elem_type = "compass"' /tmp/nexora-survival.lua
-          grep -Fq 'register_on_dignode' /tmp/nexora-survival.lua
           grep -Fq 'enable_minimap = true' /tmp/nexora-minetest.conf
           grep -Fq 'minimap_shape_round = true' /tmp/nexora-minetest.conf
           grep -Fq 'local function coordinate_roll(x, z, salt)' /tmp/nexora-mapgen.lua
@@ -129,6 +132,7 @@ jobs:
           grep -Fq 'textures/nexora_hud_compass.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_compass_rose.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_compass_needle.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_effect_empty.png' /tmp/nexora-pack-contents.txt
           echo "NEXORA HTML bundle and survival systems verified."
 
       - name: Upload NEXORA website artifact
