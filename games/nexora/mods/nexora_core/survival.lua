@@ -25,6 +25,19 @@ local players = {}
 local hud = {}
 local physics_cache = {}
 
+if type(minetest.hud_replace_builtin) == "function" then
+	local ok, replaced = pcall(minetest.hud_replace_builtin, "minimap", {
+		type = "minimap",
+		position = {x = 1, y = 0},
+		alignment = {x = -1, y = 1},
+		offset = {x = -10, y = 10},
+		size = {x = 0, y = -25},
+	})
+	if not ok or not replaced then
+		minetest.log("warning", "[NEXORA] No se pudo personalizar la posicion del minimapa nativo.")
+	end
+end
+
 local api = _G.nexora_core_api or {}
 _G.nexora_core_api = api
 
@@ -505,21 +518,29 @@ local function update_hud(player)
 	ensure_hud_element(player, "mission_text", {
 		hud_elem_type = "text", position = {x = 0, y = 0},
 		alignment = {x = 1, y = 1}, offset = {x = 26, y = 22},
-		text = mission_text, number = 0xEAF2F7, size = {x = 0.85},
+		text = mission_text, number = 0xEAF2F7, size = {x = 1},
 		z_index = 20, name = "NEXORA active mission",
 	})
 	ensure_hud_element(player, "world_text", {
 		hud_elem_type = "text", position = {x = 1, y = 0.29},
 		alignment = {x = -1, y = 1}, offset = {x = -180, y = 20},
-		text = world_text, number = 0xD9E6ED, size = {x = 0.75},
+		text = world_text, number = 0xD9E6ED, size = {x = 1},
 		z_index = 20, name = "NEXORA coordinates biome time",
 	})
 	ensure_hud_element(player, "effects_text", {
 		hud_elem_type = "text", position = {x = 1, y = 0.47},
 		alignment = {x = -1, y = 1}, offset = {x = -158, y = 18},
 		text = "EFECTOS ACTIVOS\nSin efectos activos",
-		number = 0xD9E6ED, size = {x = 0.78},
+		number = 0xD9E6ED, size = {x = 1},
 		z_index = 20, name = "NEXORA active effects",
+	})
+
+	ensure_hud_element(player, "compass_rose", {
+		hud_elem_type = "compass", position = {x = 0.93, y = 0.125},
+		alignment = {x = 0, y = 0}, offset = {x = 0, y = 0},
+		direction = 0, text = "nexora_hud_compass.png",
+		size = {x = 60, y = 60}, z_index = 5,
+		name = "NEXORA minimap cardinal compass",
 	})
 
 	-- Temperatura: valor en grados Celsius y marcador sobre un gradiente frio-calor.
@@ -532,7 +553,7 @@ local function update_hud(player)
 	ensure_hud_element(player, "temperature_text", {
 		hud_elem_type = "text", position = {x = 1, y = 1},
 		alignment = {x = -1, y = -1}, offset = {x = -162, y = -62},
-		text = temperature_text, number = 0xF3F6F4, size = {x = 0.78},
+		text = temperature_text, number = 0xF3F6F4, size = {x = 1},
 		z_index = 20, name = "NEXORA temperature value",
 	})
 	ensure_hud_element(player, "temperature_gradient", {
@@ -559,7 +580,7 @@ local function update_hud(player)
 	ensure_hud_element(player, "energy_text", {
 		hud_elem_type = "text", position = {x = 1, y = 1},
 		alignment = {x = -1, y = -1}, offset = {x = -162, y = -134},
-		text = energy_text, number = 0xF3F6F4, size = {x = 0.78},
+		text = energy_text, number = 0xF3F6F4, size = {x = 1},
 		z_index = 20, name = "NEXORA energy value",
 	})
 	ensure_hud_element(player, "energy_bar", {
@@ -568,7 +589,7 @@ local function update_hud(player)
 		direction = 0, text = "nexora_hud_energy_full.png",
 		text2 = "nexora_hud_energy_empty.png",
 		number = math.floor(energy / 5 + 0.5), item = 20,
-		size = {x = 10, y = 8}, z_index = 20,
+		size = {x = 16, y = 8}, z_index = 20,
 		name = "NEXORA energy segments",
 	})
 
@@ -611,25 +632,16 @@ local function update_hud(player)
 		alignment = {x = 0, y = -1}, offset = {x = -90, y = -105},
 		direction = 0, text = "nexora_hud_xp_full.png",
 		text2 = "nexora_hud_xp_empty.png",
-		number = experience_halves, item = 20, size = {x = 10, y = 4},
+		number = experience_halves, item = 20, size = {x = 15, y = 4},
 		z_index = 10, name = "NEXORA experience",
 	})
 	ensure_hud_element(player, "level_text", {
 		hud_elem_type = "text", position = {x = 0.5, y = 1},
 		alignment = {x = 0, y = -1}, offset = {x = 0, y = -119},
 		text = string.format("NIVEL %02d", level),
-		number = 0xEAF2F7, size = {x = 0.72},
+		number = 0xEAF2F7, size = {x = 1},
 		z_index = 20, name = "NEXORA level",
 	})
-
-	-- Mantener las ranuras del juego y permitir el minimapa circular nativo.
-	if player.hud_set_flags then
-		player:hud_set_flags({
-			healthbar = false,
-			breathbar = false,
-			minimap = true,
-		})
-	end
 
 	-- Refrescar unicamente los valores dinamicos; los paneles no se recrean.
 	change_hud_element(player, "mission_text", "text", mission_text)
@@ -765,6 +777,13 @@ local function create_player_state(player)
 		previous_vertical_speed = 0,
 	}
 	players[name] = state
+	if player.hud_set_flags then
+		player:hud_set_flags({
+			healthbar = false,
+			breathbar = false,
+			minimap = true,
+		})
+	end
 	update_hud(player)
 	return state
 end
