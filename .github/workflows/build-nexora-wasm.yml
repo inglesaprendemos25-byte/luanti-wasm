@@ -27,7 +27,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y lua5.1
-          python3 -m py_compile games/nexora/assets/generate_hud_assets.py
+          python3 -c "import ast, pathlib; ast.parse(pathlib.Path('games/nexora/assets/generate_hud_assets.py').read_text(encoding='utf-8'))"
           python3 games/nexora/assets/generate_hud_assets.py /tmp/nexora-hud-assets
           test -s /tmp/nexora-hud-assets/nexora_hud_heart_full.png
           test -s /tmp/nexora-hud-assets/nexora_hud_compass.png
