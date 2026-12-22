@@ -83,6 +83,32 @@ jobs:
           grep -Fq 'function api.add_status_effect(player, effect_id, label, duration, icon)' /tmp/nexora-survival.lua
           grep -Fq 'function api.remove_status_effect(player, effect_id)' /tmp/nexora-survival.lua
           grep -Fq 'format_effect_time(effect_list[1].remaining)' /tmp/nexora-survival.lua
+          grep -Fq 'local function hud_vector2(value, defaults)' /tmp/nexora-survival.lua
+          grep -Fq 'local function sanitize_hud_definition(definition)' /tmp/nexora-survival.lua
+          grep -Fq 'local add_ok, new_id = pcall' /tmp/nexora-survival.lua
+          python3 - /tmp/nexora-survival.lua <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          source = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+          vector_fields = re.compile(r"\\b(position|offset|alignment|scale|size)\\s*=\\s*\\{([^}]*)\\}")
+          invalid = []
+          for match in vector_fields.finditer(source):
+              if not re.search(r"\\by\\s*=", match.group(2)):
+                  invalid.append((match.group(1), match.group(0)))
+          if invalid:
+              for field, definition in invalid:
+                  print(f"HUD vector without y: {field}: {definition}", file=sys.stderr)
+              raise SystemExit(1)
+
+          state_setup = source.split("local function create_player_state", 1)[1].split(
+              "minetest.register_on_joinplayer", 1
+          )[0]
+          if state_setup.index("players[name] = state") > state_setup.index("pcall(update_hud, player)"):
+              raise SystemExit("Player state must be stored before the first HUD update.")
+          print("NEXORA HUD vectors and join initialization verified.")
+          PY
           if grep -Eiq 'SED \\[|ENERGIA \\[' /tmp/nexora-survival.lua; then
             echo "ERROR: el HUD contiene el antiguo texto plano de sed/energia." >&2
             exit 1
