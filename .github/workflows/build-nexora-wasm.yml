@@ -58,11 +58,22 @@ jobs:
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/nodes.lua' > /tmp/nexora-nodes.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/inventory.lua' > /tmp/nexora-inventory.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/mapgen.lua' > /tmp/nexora-mapgen.lua
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/survival.lua' > /tmp/nexora-survival.lua
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/minetest.conf' > /tmp/nexora-minetest.conf
           if grep -Fq 'nexora_core:mushrooms_brown_mushroom' /tmp/nexora-mapgen.lua; then
             echo "ERROR: mapgen.lua intenta usar el hongo marron (craftitem) como nodo del terreno." >&2
             exit 1
           fi
           grep -Fq 'local function safe_content_id(name, fallback)' /tmp/nexora-mapgen.lua
+          grep -Fq 'local function find_safe_surface_spawn' /tmp/nexora-inventory.lua
+          grep -Fq 'nexora_safe_spawn_v8' /tmp/nexora-inventory.lua
+          grep -Fq 'nexora_hud_heart_full.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_drop_full.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_temperature_gradient.png' /tmp/nexora-survival.lua
+          grep -Fq 'hud_elem_type = "compass"' /tmp/nexora-survival.lua
+          grep -Fq 'register_on_dignode' /tmp/nexora-survival.lua
+          grep -Fq 'enable_minimap = true' /tmp/nexora-minetest.conf
+          grep -Fq 'minimap_shape_round = true' /tmp/nexora-minetest.conf
           grep -Fq 'local function coordinate_roll(x, z, salt)' /tmp/nexora-mapgen.lua
           grep -Fq 'local function interpolated_noise(x, z, cell_size, salt)' /tmp/nexora-mapgen.lua
           grep -Fq 'local function get_surface_y(x, z)' /tmp/nexora-mapgen.lua
@@ -83,6 +94,27 @@ jobs:
           grep -Fq 'SAFE_SPAWN_VERSION = 7' /tmp/nexora-inventory.lua
           tar --zstd -tf wasmgame/site/engine/packs/nexora.pack > /tmp/nexora-pack-contents.txt
           grep -Fq 'luanti/games/nexora/mods/nexora_core/textures/nexora_water.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_heart_full.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_heart_empty.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_food_full.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_food_empty.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_drop_full.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_drop_empty.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_shield_full.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_shield_empty.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_bolt.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_thermometer.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_panel_mission.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_panel_world.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_panel_effects.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_panel_meter.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_energy_full.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_energy_empty.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_xp_full.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_xp_empty.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_temperature_gradient.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_temperature_marker.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_compass.png' /tmp/nexora-pack-contents.txt
           echo "NEXORA HTML bundle and survival systems verified."
 
       - name: Upload NEXORA website artifact
