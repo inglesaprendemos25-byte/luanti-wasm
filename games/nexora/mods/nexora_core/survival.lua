@@ -634,15 +634,15 @@ local function update_hud(player)
 	-- Las letras cardinales permanecen fijas; solo gira la aguja roja/azul.
 	ensure_hud_element(player, "compass_rose", {
 		hud_elem_type = "image", position = {x = 1, y = 0},
-		alignment = {x = 0, y = 0}, offset = {x = -76, y = 76},
-		scale = {x = 1, y = 1}, text = "nexora_hud_compass_rose.png",
+		alignment = {x = 0, y = 0}, offset = {x = -145, y = 145},
+		scale = {x = 2, y = 2}, text = "nexora_hud_compass_rose.png",
 		z_index = 5, name = "NEXORA minimap cardinal labels",
 	})
 	ensure_hud_element(player, "compass_needle", {
 		hud_elem_type = "compass", position = {x = 1, y = 0},
-		alignment = {x = 0, y = 0}, offset = {x = -76, y = 76},
+		alignment = {x = 0, y = 0}, offset = {x = -145, y = 145},
 		direction = 0, text = "nexora_hud_compass_needle.png",
-		size = {x = 64, y = 64}, z_index = 6,
+		size = {x = 128, y = 128}, z_index = 6,
 		name = "NEXORA rotating minimap needle",
 	})
 
