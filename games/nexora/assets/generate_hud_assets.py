@@ -1,0 +1,278 @@
+#!/usr/bin/env python3
+"""Generate compact pixel-art NEXORA HUD textures using only Python stdlib."""
+from pathlib import Path
+import struct
+import sys
+import zlib
+
+OUT = Path(sys.argv[1])
+OUT.mkdir(parents=True, exist_ok=True)
+
+
+def rgba(hex_color, alpha=255):
+    value = hex_color.lstrip("#")
+    return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4)) + (alpha,)
+
+
+def write_png(name, width, height, pixels):
+    raw = bytearray()
+    for y in range(height):
+        raw.append(0)
+        for x in range(width):
+            raw.extend(pixels[y][x])
+    def chunk(kind, data):
+        return (struct.pack(">I", len(data)) + kind + data
+                + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff))
+    png = (b"\x89PNG\r\n\x1a\n"
+           + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
+           + chunk(b"IEND", b""))
+    (OUT / name).write_bytes(png)
+
+
+def icon_from_mask(name, mask, fill, outline="#17212b", empty=False):
+    height, width = len(mask), len(mask[0])
+    transparent = (0, 0, 0, 0)
+    fill_rgba = rgba(fill)
+    edge_rgba = rgba(outline)
+    muted_rgba = rgba("#364553")
+    pixels = [[transparent for _ in range(width)] for _ in range(height)]
+    for y, row in enumerate(mask):
+        for x, cell in enumerate(row):
+            if cell != "1":
+                continue
+            edge = False
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                nx, ny = x + dx, y + dy
+                if nx < 0 or nx >= width or ny < 0 or ny >= height or mask[ny][nx] != "1":
+                    edge = True
+                    break
+            pixels[y][x] = edge_rgba if edge else (muted_rgba if empty else fill_rgba)
+    write_png(name, width, height, pixels)
+
+
+HEART = [
+    "0000000000000000",
+    "0011100011100000",
+    "0111110111110000",
+    "1111111111111000",
+    "1111111111111000",
+    "1111111111111000",
+    "0111111111110000",
+    "0011111111100000",
+    "0001111111000000",
+    "0000111110000000",
+    "0000011100000000",
+    "0000001000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+]
+FOOD = [
+    "0000000000000000",
+    "0000001111000000",
+    "0000111111110000",
+    "0001111111111000",
+    "0011111111111100",
+    "0011111111111100",
+    "0001111111111000",
+    "0000111111110000",
+    "0000011111100000",
+    "0000001111000000",
+    "0000011011000000",
+    "0000110001100000",
+    "0001100000110000",
+    "0010000000010000",
+    "0000000000000000",
+    "0000000000000000",
+]
+DROP = [
+    "0000000100000000",
+    "0000001110000000",
+    "0000011111000000",
+    "0000111111100000",
+    "0001111111110000",
+    "0011111111111000",
+    "0111111111111100",
+    "0111111111111100",
+    "0111111111111100",
+    "0111111111111100",
+    "0011111111111000",
+    "0001111111110000",
+    "0000111111100000",
+    "0000011111000000",
+    "0000001110000000",
+    "0000000000000000",
+]
+SHIELD = [
+    "0000011111100000",
+    "0001111111111000",
+    "0011111111111100",
+    "0111111111111110",
+    "0111111111111110",
+    "0111111111111110",
+    "0011111111111100",
+    "0001111111111000",
+    "0000111111100000",
+    "0000011111000000",
+    "0000001110000000",
+    "0000000100000000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+]
+BOLT = [
+    "0000001110000000",
+    "0000011110000000",
+    "0000111100000000",
+    "0001111000000000",
+    "0011111000000000",
+    "0111111111100000",
+    "0000011111110000",
+    "0000001111100000",
+    "0000011110000000",
+    "0000111100000000",
+    "0001111000000000",
+    "0001110000000000",
+    "0000100000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+]
+THERMOMETER = [
+    "0000011110000000",
+    "0000010010000000",
+    "0000010010000000",
+    "0000010010000000",
+    "0000010010000000",
+    "0000010010000000",
+    "0000010010000000",
+    "0000010010000000",
+    "0000010010000000",
+    "0000011110000000",
+    "0000011110000000",
+    "0000111111000000",
+    "0001111111100000",
+    "0001111111100000",
+    "0000111111000000",
+    "0000011110000000",
+]
+
+icon_from_mask("nexora_hud_heart_full.png", HEART, "#ef5368")
+icon_from_mask("nexora_hud_heart_empty.png", HEART, "#53606c", empty=True)
+icon_from_mask("nexora_hud_food_full.png", FOOD, "#e9a34e")
+icon_from_mask("nexora_hud_food_empty.png", FOOD, "#53606c", empty=True)
+icon_from_mask("nexora_hud_drop_full.png", DROP, "#48b9ee")
+icon_from_mask("nexora_hud_drop_empty.png", DROP, "#53606c", empty=True)
+icon_from_mask("nexora_hud_shield_full.png", SHIELD, "#b9d2df")
+icon_from_mask("nexora_hud_shield_empty.png", SHIELD, "#53606c", empty=True)
+icon_from_mask("nexora_hud_bolt.png", BOLT, "#f2cd61")
+icon_from_mask("nexora_hud_thermometer.png", THERMOMETER, "#f0a35e")
+
+
+def rounded_panel(name, width, height):
+    transparent = (0, 0, 0, 0)
+    bg = rgba("#101923", 220)
+    border = rgba("#536777", 220)
+    inner = rgba("#192734", 220)
+    radius = 9
+    pixels = [[transparent for _ in range(width)] for _ in range(height)]
+    for y in range(height):
+        for x in range(width):
+            cx = min(max(x, radius), width - radius - 1)
+            cy = min(max(y, radius), height - radius - 1)
+            if (x - cx) ** 2 + (y - cy) ** 2 <= radius ** 2:
+                pixels[y][x] = border if (
+                    x < 2 or y < 2 or x >= width - 2 or y >= height - 2
+                ) else bg
+            elif 2 <= x < width - 2 and 2 <= y < height - 2:
+                pixels[y][x] = inner
+    write_png(name, width, height, pixels)
+
+
+rounded_panel("nexora_hud_panel_mission.png", 222, 82)
+rounded_panel("nexora_hud_panel_world.png", 194, 78)
+rounded_panel("nexora_hud_panel_effects.png", 174, 62)
+rounded_panel("nexora_hud_panel_meter.png", 190, 64)
+
+
+def segment(name, width, height, color):
+    transparent = (0, 0, 0, 0)
+    fill = rgba(color)
+    edge = rgba("#14222b")
+    pixels = [[transparent for _ in range(width)] for _ in range(height)]
+    for y in range(height):
+        for x in range(width):
+            if 1 <= x < width - 1 and 1 <= y < height - 1:
+                pixels[y][x] = fill
+            elif 0 <= x < width and 0 <= y < height:
+                pixels[y][x] = edge
+    write_png(name, width, height, pixels)
+
+
+segment("nexora_hud_energy_full.png", 10, 8, "#63d99b")
+segment("nexora_hud_energy_empty.png", 10, 8, "#354653")
+segment("nexora_hud_xp_full.png", 10, 4, "#65d58e")
+segment("nexora_hud_xp_empty.png", 10, 4, "#283b33")
+
+
+def temperature_gradient():
+    width, height = 132, 8
+    stops = [
+        (0.0, (48, 137, 224)),
+        (0.28, (73, 190, 220)),
+        (0.50, (108, 194, 131)),
+        (0.72, (235, 185, 84)),
+        (1.0, (221, 78, 69)),
+    ]
+    pixels = [[(0, 0, 0, 0) for _ in range(width)] for _ in range(height)]
+    for x in range(width):
+        position = x / (width - 1)
+        left = stops[0]
+        right = stops[-1]
+        for index in range(len(stops) - 1):
+            if stops[index][0] <= position <= stops[index + 1][0]:
+                left, right = stops[index], stops[index + 1]
+                break
+        factor = (position - left[0]) / (right[0] - left[0])
+        color = tuple(round(left[1][i] + (right[1][i] - left[1][i]) * factor) for i in range(3)) + (255,)
+        for y in range(height):
+            pixels[y][x] = color if 1 <= y < height - 1 else rgba("#1a2630")
+    write_png("nexora_hud_temperature_gradient.png", width, height, pixels)
+
+
+def temperature_marker():
+    width, height = 5, 14
+    transparent = (0, 0, 0, 0)
+    pixels = [[transparent for _ in range(width)] for _ in range(height)]
+    for y in range(height):
+        for x in range(width):
+            if x in (1, 2, 3):
+                pixels[y][x] = rgba("#f4f7ef")
+            elif y in (0, height - 1):
+                pixels[y][x] = rgba("#14212b")
+    write_png("nexora_hud_temperature_marker.png", width, height, pixels)
+
+
+temperature_gradient()
+temperature_marker()
+
+expected = [
+    "nexora_hud_heart_full.png", "nexora_hud_heart_empty.png",
+    "nexora_hud_food_full.png", "nexora_hud_food_empty.png",
+    "nexora_hud_drop_full.png", "nexora_hud_drop_empty.png",
+    "nexora_hud_shield_full.png", "nexora_hud_shield_empty.png",
+    "nexora_hud_bolt.png", "nexora_hud_thermometer.png",
+    "nexora_hud_panel_mission.png", "nexora_hud_panel_world.png",
+    "nexora_hud_panel_effects.png", "nexora_hud_panel_meter.png",
+    "nexora_hud_energy_full.png", "nexora_hud_energy_empty.png",
+    "nexora_hud_xp_full.png", "nexora_hud_xp_empty.png",
+    "nexora_hud_temperature_gradient.png", "nexora_hud_temperature_marker.png",
+]
+for filename in expected:
+    data = (OUT / filename).read_bytes()
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise SystemExit(f"Invalid HUD texture: {filename}")
+print(f"NEXORA HUD: generated and verified {len(expected)} PNG textures.")
