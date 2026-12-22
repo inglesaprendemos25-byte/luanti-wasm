@@ -5,14 +5,14 @@ minetest.register_node(modname .. ":nexora_block", {
 	description = "Bloque NEXORA",
 	tiles = {"nexora_block.png"},
 	is_ground_content = true,
-	groups = {cracky = 3, oddly_breakable_by_hand = 3}
+	groups = {cracky = 3}
 })
 
 minetest.register_node(modname .. ":dirt", {
 	description = "Tierra NEXORA",
 	tiles = {"nexora_dirt.png"},
 	is_ground_content = true,
-	groups = {crumbly = 3, oddly_breakable_by_hand = 3}
+	groups = {cracky = 3}
 })
 
 minetest.register_node(modname .. ":grass", {
@@ -61,7 +61,7 @@ minetest.register_node(modname .. ":leaves", {
 	sunlight_propagates = true,
 	is_ground_content = false,
 	waving = 1,
-	groups = {snappy = 3, leafdecay = 3, leaves = 1},
+	groups = {cracky = 3, leafdecay = 3, leaves = 1},
 	drop = {
 		max_items = 1,
 		items = {
@@ -87,7 +87,7 @@ minetest.register_node(modname .. ":bush", {
 		type = "fixed",
 		fixed = {-0.35, -0.5, -0.35, 0.35, 0.25, 0.35}
 	},
-	groups = {snappy = 3, flora = 1, attached_node = 1, oddly_breakable_by_hand = 3},
+	groups = {cracky = 3, flora = 1, attached_node = 1},
 	drop = modname .. ":berries"
 })
 
