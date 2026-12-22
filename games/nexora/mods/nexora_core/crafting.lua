@@ -28,6 +28,16 @@ minetest.register_craft({
 	}
 })
 
+-- Progresion inicial: 3 tablas + 2 palos -> pico de madera.
+minetest.register_craft({
+	output = modname .. ":pick_wood",
+	recipe = {
+		{modname .. ":planks", modname .. ":planks", modname .. ":planks"},
+		{"", modname .. ":stick", ""},
+		{"", modname .. ":stick", ""}
+	}
+})
+
 -- Receta del pico de piedra
 minetest.register_craft({
 	output = modname .. ":pick_stone",
