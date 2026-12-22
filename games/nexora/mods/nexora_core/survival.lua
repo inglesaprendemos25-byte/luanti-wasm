@@ -281,6 +281,33 @@ function api.add_health(player, amount)
 	return add_health(player, amount)
 end
 
+function api.add_experience(player, amount)
+	if not player or not player:is_player() then return false end
+	amount = math.floor(tonumber(amount) or 0)
+	if amount <= 0 then return false end
+
+	local meta = player:get_meta()
+	local level = math.max(1, meta:get_int("nexora_level"))
+	local experience = math.max(0, meta:get_int("nexora_experience")) + amount
+	local levelled_up = false
+
+	while true do
+		local required = 100 + ((level - 1) * 25)
+		if experience < required then break end
+		experience = experience - required
+		level = level + 1
+		levelled_up = true
+	end
+
+	meta:set_int("nexora_level", level)
+	meta:set_int("nexora_experience", experience)
+	if levelled_up then
+		minetest.chat_send_player(player:get_player_name(),
+			"NEXORA: Has alcanzado el nivel " .. tostring(level) .. ".")
+	end
+	return true
+end
+
 function api.set_temperature_protection(player, protection)
 	if not player or not player:is_player() then return false end
 	player:get_meta():set_float("nexora_temperature_protection", clamp(tonumber(protection) or 0, 0, 100))
@@ -340,65 +367,282 @@ function api.get_respawn_point(player)
 	}
 end
 
+local function ensure_hud_element(player, key, definition)
+	local name = player:get_player_name()
+	hud[name] = hud[name] or {}
+	local id = hud[name][key]
+	if id and player:hud_get(id) then
+		return id
+	end
+	id = player:hud_add(definition)
+	hud[name][key] = id
+	return id
+end
+
+local function change_hud_element(player, key, field, value)
+	local name = player:get_player_name()
+	local player_hud = hud[name]
+	local id = player_hud and player_hud[key]
+	if id and player:hud_get(id) then
+		player:hud_change(id, field, value)
+	end
+end
+
+local function world_clock_text()
+	local time_of_day = 0
+	if type(minetest.get_timeofday) == "function" then
+		local ok, value = pcall(minetest.get_timeofday)
+		if ok and tonumber(value) then
+			time_of_day = tonumber(value) % 1
+		end
+	end
+
+	local total_minutes = math.floor(time_of_day * 1440 + 0.5) % 1440
+	local hour = math.floor(total_minutes / 60)
+	local minute = total_minutes % 60
+	local day = 1
+	if type(minetest.get_day_count) == "function" then
+		local ok, value = pcall(minetest.get_day_count)
+		if ok and tonumber(value) then
+			day = math.max(1, math.floor(value) + 1)
+		end
+	end
+	return string.format("DIA %02d  %02d:%02d", day, hour, minute)
+end
+
+local function get_biome_label(player)
+	local pos = player:get_pos()
+	if not pos or type(minetest.get_biome_data) ~= "function" then
+		return "MUNDO ABIERTO"
+	end
+
+	local ok, data = pcall(minetest.get_biome_data, pos)
+	if ok and type(data) == "table" and data.biome
+		and type(minetest.get_biome_name) == "function" then
+		local name_ok, biome_name = pcall(minetest.get_biome_name, data.biome)
+		if name_ok and type(biome_name) == "string" and biome_name ~= "" then
+			return string.upper(string.sub(biome_name, 1, 22))
+		end
+	end
+	return "MUNDO ABIERTO"
+end
+
 local function update_hud(player)
 	if not player or not player:is_player() then return end
+
 	local name = player:get_player_name()
+	local meta = player:get_meta()
 	local hunger = get_hunger(player)
 	local hydration = get_hydration(player)
 	local energy = math.floor(get_energy(player) + 0.5)
 	local temperature = get_body_temperature(player)
-	local temperature_label = ""
-	if temperature < 35 then
-		temperature_label = "  |  FRIO"
-	elseif temperature > 65 then
-		temperature_label = "  |  CALOR"
-	end
+	local health = clamp(player:get_hp(), 0, 20)
 
-	local hunger_id = hud[name] and hud[name].hunger
-	if hunger_id and player:hud_get(hunger_id) then
-		player:hud_change(hunger_id, "number", hunger)
+	local mission_target = 10
+	local mission_progress = clamp(meta:get_int("nexora_mission_blocks"), 0, mission_target)
+	local level = math.max(1, meta:get_int("nexora_level"))
+	local experience = math.max(0, meta:get_int("nexora_experience"))
+	local experience_required = 100 + ((level - 1) * 25)
+	if experience >= experience_required then
+		experience = experience % experience_required
+	end
+	local experience_halves = math.floor((experience / experience_required) * 20 + 0.5)
+
+	local temperature_c = math.floor(20 + ((temperature - 50) * 0.6) + 0.5)
+	local temperature_text = string.format("TEMPERATURA   %d °C", temperature_c)
+	local energy_text = string.format("ENERGIA   %d%%", energy)
+	local mission_text
+	if mission_progress >= mission_target then
+		mission_text = "MISION COMPLETADA\nEXCAVA 10 BLOQUES\n10 / 10"
 	else
-		hud[name] = hud[name] or {}
-		hud[name].hunger = player:hud_add({
-			hud_elem_type = "statbar",
-			position = {x = 0.5, y = 1},
-			offset = {x = -90, y = -(48 + 24 + 40)},
-			alignment = {x = 0, y = 0},
-			direction = 0,
-			text = "nexora_hunger_full.png",
-			text2 = "nexora_hunger_empty.png",
-			number = hunger,
-			item = MAX_HUNGER,
-			size = {x = 18, y = 18},
-			z_index = 1,
-			name = "NEXORA Hunger",
-		})
+		mission_text = "MISION ACTIVA\nEXCAVA 10 BLOQUES\n" ..
+			string.format("%02d / %02d", mission_progress, mission_target)
 	end
 
-	local hydration_segments = math.floor(hydration / 2 + 0.5)
-	local energy_segments = math.floor(energy / 10 + 0.5)
-	local hydration_bar = string.rep("|", hydration_segments) .. string.rep(".", 10 - hydration_segments)
-	local energy_bar = string.rep("|", energy_segments) .. string.rep(".", 10 - energy_segments)
-	local needs_text = string.format(
-		"SED [%s] %02d/20   ENERGIA [%s] %03d/100%s",
-		hydration_bar, hydration, energy_bar, energy, temperature_label
+	local pos = player:get_pos() or {x = 0, y = 0, z = 0}
+	local world_text = string.format(
+		"X %d   Y %d   Z %d\nBIOMA  %s\n%s",
+		math.floor(pos.x + 0.5),
+		math.floor(pos.y + 0.5),
+		math.floor(pos.z + 0.5),
+		get_biome_label(player),
+		world_clock_text()
 	)
-	local needs_id = hud[name] and hud[name].needs
-	if needs_id and player:hud_get(needs_id) then
-		player:hud_change(needs_id, "text", needs_text)
-	else
-		hud[name] = hud[name] or {}
-		hud[name].needs = player:hud_add({
-			hud_elem_type = "text",
-			position = {x = 0.5, y = 1},
-			offset = {x = -135, y = -78},
-			alignment = {x = 0, y = 0},
-			text = needs_text,
-			number = 0xFFFFFF,
-			z_index = 1,
-			name = "NEXORA Needs",
+
+	-- Fondo de la mision, mapa, informacion del mundo, efectos y tarjetas.
+	ensure_hud_element(player, "panel_mission", {
+		hud_elem_type = "image", position = {x = 0, y = 0},
+		alignment = {x = 1, y = 1}, offset = {x = 12, y = 12},
+		scale = {x = 1, y = 1}, text = "nexora_hud_panel_mission.png",
+		z_index = -20, name = "NEXORA mission panel",
+	})
+	ensure_hud_element(player, "panel_world", {
+		hud_elem_type = "image", position = {x = 1, y = 0.29},
+		alignment = {x = -1, y = 1}, offset = {x = -12, y = 10},
+		scale = {x = 1, y = 1}, text = "nexora_hud_panel_world.png",
+		z_index = -20, name = "NEXORA world panel",
+	})
+	ensure_hud_element(player, "panel_effects", {
+		hud_elem_type = "image", position = {x = 1, y = 0.47},
+		alignment = {x = -1, y = 1}, offset = {x = -12, y = 8},
+		scale = {x = 1, y = 1}, text = "nexora_hud_panel_effects.png",
+		z_index = -20, name = "NEXORA effects panel",
+	})
+	ensure_hud_element(player, "panel_temperature", {
+		hud_elem_type = "image", position = {x = 1, y = 1},
+		alignment = {x = -1, y = -1}, offset = {x = -12, y = -12},
+		scale = {x = 1, y = 1}, text = "nexora_hud_panel_meter.png",
+		z_index = -20, name = "NEXORA temperature panel",
+	})
+	ensure_hud_element(player, "panel_energy", {
+		hud_elem_type = "image", position = {x = 1, y = 1},
+		alignment = {x = -1, y = -1}, offset = {x = -12, y = -84},
+		scale = {x = 1, y = 1}, text = "nexora_hud_panel_meter.png",
+		z_index = -20, name = "NEXORA energy panel",
+	})
+
+	-- Paneles de texto superiores.
+	ensure_hud_element(player, "mission_text", {
+		hud_elem_type = "text", position = {x = 0, y = 0},
+		alignment = {x = 1, y = 1}, offset = {x = 26, y = 22},
+		text = mission_text, number = 0xEAF2F7, size = {x = 0.85},
+		z_index = 20, name = "NEXORA active mission",
+	})
+	ensure_hud_element(player, "world_text", {
+		hud_elem_type = "text", position = {x = 1, y = 0.29},
+		alignment = {x = -1, y = 1}, offset = {x = -180, y = 20},
+		text = world_text, number = 0xD9E6ED, size = {x = 0.75},
+		z_index = 20, name = "NEXORA coordinates biome time",
+	})
+	ensure_hud_element(player, "effects_text", {
+		hud_elem_type = "text", position = {x = 1, y = 0.47},
+		alignment = {x = -1, y = 1}, offset = {x = -158, y = 18},
+		text = "EFECTOS ACTIVOS\nSin efectos activos",
+		number = 0xD9E6ED, size = {x = 0.78},
+		z_index = 20, name = "NEXORA active effects",
+	})
+
+	-- Temperatura: valor en grados Celsius y marcador sobre un gradiente frio-calor.
+	ensure_hud_element(player, "temperature_icon", {
+		hud_elem_type = "image", position = {x = 1, y = 1},
+		alignment = {x = -1, y = -1}, offset = {x = -184, y = -64},
+		scale = {x = 1, y = 1}, text = "nexora_hud_thermometer.png",
+		z_index = 20, name = "NEXORA temperature icon",
+	})
+	ensure_hud_element(player, "temperature_text", {
+		hud_elem_type = "text", position = {x = 1, y = 1},
+		alignment = {x = -1, y = -1}, offset = {x = -162, y = -62},
+		text = temperature_text, number = 0xF3F6F4, size = {x = 0.78},
+		z_index = 20, name = "NEXORA temperature value",
+	})
+	ensure_hud_element(player, "temperature_gradient", {
+		hud_elem_type = "image", position = {x = 1, y = 1},
+		alignment = {x = -1, y = -1}, offset = {x = -184, y = -38},
+		scale = {x = 1, y = 1}, text = "nexora_hud_temperature_gradient.png",
+		z_index = 20, name = "NEXORA temperature gradient",
+	})
+	local marker_x = -184 + math.floor((temperature / 100) * 127)
+	ensure_hud_element(player, "temperature_marker", {
+		hud_elem_type = "image", position = {x = 1, y = 1},
+		alignment = {x = -1, y = -1}, offset = {x = marker_x, y = -41},
+		scale = {x = 1, y = 1}, text = "nexora_hud_temperature_marker.png",
+		z_index = 30, name = "NEXORA temperature marker",
+	})
+
+	-- Energia: diez segmentos visuales, alimentados por la estamina real.
+	ensure_hud_element(player, "energy_icon", {
+		hud_elem_type = "image", position = {x = 1, y = 1},
+		alignment = {x = -1, y = -1}, offset = {x = -184, y = -136},
+		scale = {x = 1, y = 1}, text = "nexora_hud_bolt.png",
+		z_index = 20, name = "NEXORA energy icon",
+	})
+	ensure_hud_element(player, "energy_text", {
+		hud_elem_type = "text", position = {x = 1, y = 1},
+		alignment = {x = -1, y = -1}, offset = {x = -162, y = -134},
+		text = energy_text, number = 0xF3F6F4, size = {x = 0.78},
+		z_index = 20, name = "NEXORA energy value",
+	})
+	ensure_hud_element(player, "energy_bar", {
+		hud_elem_type = "statbar", position = {x = 1, y = 1},
+		alignment = {x = -1, y = -1}, offset = {x = -184, y = -112},
+		direction = 0, text = "nexora_hud_energy_full.png",
+		text2 = "nexora_hud_energy_empty.png",
+		number = math.floor(energy / 5 + 0.5), item = 20,
+		size = {x = 10, y = 8}, z_index = 20,
+		name = "NEXORA energy segments",
+	})
+
+	-- HUD inferior: corazones, comida, armadura, hidratacion y experiencia.
+	-- La barra nativa de salud se oculta para evitar duplicados y superposiciones.
+	ensure_hud_element(player, "health_bar", {
+		hud_elem_type = "statbar", position = {x = 0.5, y = 1},
+		alignment = {x = 0, y = -1}, offset = {x = -168, y = -137},
+		direction = 0, text = "nexora_hud_heart_full.png",
+		text2 = "nexora_hud_heart_empty.png",
+		number = health, item = 20, size = {x = 16, y = 16},
+		z_index = 10, name = "NEXORA health",
+	})
+	ensure_hud_element(player, "hunger_bar", {
+		hud_elem_type = "statbar", position = {x = 0.5, y = 1},
+		alignment = {x = 0, y = -1}, offset = {x = 168, y = -137},
+		direction = 0, text = "nexora_hud_food_full.png",
+		text2 = "nexora_hud_food_empty.png",
+		number = hunger, item = 20, size = {x = 16, y = 16},
+		z_index = 10, name = "NEXORA hunger",
+	})
+	ensure_hud_element(player, "armor_bar", {
+		hud_elem_type = "statbar", position = {x = 0.5, y = 1},
+		alignment = {x = 0, y = -1}, offset = {x = -168, y = -160},
+		direction = 0, text = "nexora_hud_shield_full.png",
+		text2 = "nexora_hud_shield_empty.png",
+		number = 0, item = 20, size = {x = 16, y = 16},
+		z_index = 10, name = "NEXORA armor (awaiting equipment system)",
+	})
+	ensure_hud_element(player, "hydration_bar", {
+		hud_elem_type = "statbar", position = {x = 0.5, y = 1},
+		alignment = {x = 0, y = -1}, offset = {x = 168, y = -160},
+		direction = 0, text = "nexora_hud_drop_full.png",
+		text2 = "nexora_hud_drop_empty.png",
+		number = hydration, item = 20, size = {x = 16, y = 16},
+		z_index = 10, name = "NEXORA hydration",
+	})
+	ensure_hud_element(player, "experience_bar", {
+		hud_elem_type = "statbar", position = {x = 0.5, y = 1},
+		alignment = {x = 0, y = -1}, offset = {x = -90, y = -105},
+		direction = 0, text = "nexora_hud_xp_full.png",
+		text2 = "nexora_hud_xp_empty.png",
+		number = experience_halves, item = 20, size = {x = 10, y = 4},
+		z_index = 10, name = "NEXORA experience",
+	})
+	ensure_hud_element(player, "level_text", {
+		hud_elem_type = "text", position = {x = 0.5, y = 1},
+		alignment = {x = 0, y = -1}, offset = {x = 0, y = -119},
+		text = string.format("NIVEL %02d", level),
+		number = 0xEAF2F7, size = {x = 0.72},
+		z_index = 20, name = "NEXORA level",
+	})
+
+	-- Mantener las ranuras del juego y permitir el minimapa circular nativo.
+	if player.hud_set_flags then
+		player:hud_set_flags({
+			healthbar = false,
+			breathbar = false,
+			minimap = true,
 		})
 	end
+
+	-- Refrescar unicamente los valores dinamicos; los paneles no se recrean.
+	change_hud_element(player, "mission_text", "text", mission_text)
+	change_hud_element(player, "world_text", "text", world_text)
+	change_hud_element(player, "temperature_text", "text", temperature_text)
+	change_hud_element(player, "energy_text", "text", energy_text)
+	change_hud_element(player, "temperature_marker", "offset", {x = marker_x, y = -41})
+	change_hud_element(player, "health_bar", "number", health)
+	change_hud_element(player, "hunger_bar", "number", hunger)
+	change_hud_element(player, "hydration_bar", "number", hydration)
+	change_hud_element(player, "energy_bar", "number", math.floor(energy / 5 + 0.5))
+	change_hud_element(player, "experience_bar", "number", experience_halves)
+	change_hud_element(player, "level_text", "text", string.format("NIVEL %02d", level))
 end
 
 local function reset_player_survival(player)
@@ -437,6 +681,25 @@ function api.reset_survival(player)
 	reset_player_survival(player)
 	return true
 end
+
+-- Mision inicial real: excavar 10 bloques. El progreso y la experiencia
+-- quedan guardados en los metadatos del jugador.
+minetest.register_on_dignode(function(pos, oldnode, digger)
+	if not digger or not digger:is_player() then return end
+	local meta = digger:get_meta()
+	local target = 10
+	local progress = clamp(meta:get_int("nexora_mission_blocks"), 0, target)
+	if progress >= target then return end
+
+	progress = progress + 1
+	meta:set_int("nexora_mission_blocks", progress)
+	api.add_experience(digger, 2)
+	if progress == target then
+		api.add_experience(digger, 25)
+		minetest.chat_send_player(digger:get_player_name(),
+			"NEXORA: Mision completada. Has recibido experiencia.")
+	end
+end)
 
 minetest.register_craftitem(modname .. ":berries", {
 	description = "Bayas silvestres (+5 hambre, +1 sed)",
