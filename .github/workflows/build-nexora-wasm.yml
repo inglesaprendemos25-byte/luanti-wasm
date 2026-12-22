@@ -43,6 +43,13 @@ jobs:
           test -s /tmp/nexora-hud-assets/nexora_hud_effect_empty.png
           test -s /tmp/nexora-hud-assets/nexora_hud_temperature_gradient.png
           find games/nexora/mods/nexora_core -type f -name '*.lua' -print0 | xargs -0 -r -n1 luac5.1 -p
+          grep -Fq 'description = "Pico de madera NEXORA"' games/nexora/mods/nexora_core/tools.lua
+          grep -Fq 'output = modname .. ":pick_wood"' games/nexora/mods/nexora_core/crafting.lua
+          grep -Fq 'groups = {cracky = 3}' games/nexora/mods/nexora_core/nodes.lua
+          if grep -Eq 'oddly_breakable_by_hand|groups = \{crumbly =|groups = \{snappy =' games/nexora/mods/nexora_core/nodes.lua games/nexora/mods/nexora_core/flora.lua; then
+            echo "ERROR: Hay bloques naturales que todavia pueden romperse a mano." >&2
+            exit 1
+          fi
 
       - name: Build engine, web launcher and NEXORA packs
         working-directory: wasmgame
