@@ -1,6 +1,21 @@
 -- games/nexora/mods/nexora_core/tools.lua
 local modname = minetest.get_current_modname() or "nexora_core"
 
+-- Pico de madera: primera herramienta de progresion.
+-- La madera se tala a mano; las tablas y palos permiten fabricar este pico.
+minetest.register_tool(modname .. ":pick_wood", {
+	description = "Pico de madera NEXORA",
+	inventory_image = "nexora_wood_side.png",
+	tool_capabilities = {
+		full_punch_interval = 1.2,
+		max_drop_level = 0,
+		groupcaps = {
+			cracky = {times = {[3] = 2.8}, uses = 20, maxlevel = 0}
+		},
+		damage_groups = {fleshy = 2}
+	}
+})
+
 minetest.register_tool(modname .. ":pick_stone", {
 	description = "Pico de piedra NEXORA",
 	inventory_image = "nexora_stone.png",
