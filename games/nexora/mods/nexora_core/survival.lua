@@ -32,7 +32,7 @@ if type(minetest.hud_replace_builtin) == "function" then
 		position = {x = 1, y = 0},
 		alignment = {x = -1, y = 1},
 		offset = {x = -10, y = 10},
-		size = {x = 0, y = -25},
+		size = {x = 132, y = 132},
 	})
 	if not ok or not replaced then
 		minetest.log("warning", "[NEXORA] No se pudo personalizar la posicion del minimapa nativo.")
@@ -634,13 +634,13 @@ local function update_hud(player)
 	-- Las letras cardinales permanecen fijas; solo gira la aguja roja/azul.
 	ensure_hud_element(player, "compass_rose", {
 		hud_elem_type = "image", position = {x = 1, y = 0},
-		alignment = {x = 0, y = 0}, offset = {x = -64, y = 64},
+		alignment = {x = 0, y = 0}, offset = {x = -76, y = 76},
 		scale = {x = 1, y = 1}, text = "nexora_hud_compass_rose.png",
 		z_index = 5, name = "NEXORA minimap cardinal labels",
 	})
 	ensure_hud_element(player, "compass_needle", {
 		hud_elem_type = "compass", position = {x = 1, y = 0},
-		alignment = {x = 0, y = 0}, offset = {x = -64, y = 64},
+		alignment = {x = 0, y = 0}, offset = {x = -76, y = 76},
 		direction = 0, text = "nexora_hud_compass_needle.png",
 		size = {x = 64, y = 64}, z_index = 6,
 		name = "NEXORA rotating minimap needle",
