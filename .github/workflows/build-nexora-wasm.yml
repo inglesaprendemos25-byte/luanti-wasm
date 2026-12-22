@@ -27,6 +27,11 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y lua5.1
+          python3 -m py_compile games/nexora/assets/generate_hud_assets.py
+          python3 games/nexora/assets/generate_hud_assets.py /tmp/nexora-hud-assets
+          test -s /tmp/nexora-hud-assets/nexora_hud_heart_full.png
+          test -s /tmp/nexora-hud-assets/nexora_hud_compass.png
+          test -s /tmp/nexora-hud-assets/nexora_hud_temperature_gradient.png
           find games/nexora/mods/nexora_core -type f -name '*.lua' -print0 | xargs -0 -r -n1 luac5.1 -p
 
       - name: Build engine, web launcher and NEXORA packs
