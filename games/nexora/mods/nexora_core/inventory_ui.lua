@@ -29,8 +29,31 @@ end
 local function ensure_player_lists(player)
 	local inv = player:get_inventory()
 	if not inv then return end
+
+	-- Conserva ingredientes que pudieran estar en las casillas 5-9
+	-- del antiguo grid 3x3 antes de convertirlo al 2x2 de NEXORA.
 	inv:set_size("main", 36)
+	local old_craft_size = inv:get_size("craft") or 0
+	if old_craft_size > 4 then
+		for i = 5, old_craft_size do
+			local stack = inv:get_stack("craft", i)
+			if stack and not stack:is_empty() then
+				local leftover = inv:add_item("main", stack)
+				if not leftover:is_empty() then
+					local pos = player:get_pos()
+					if type(pos) == "table"
+						and type(pos.x) == "number"
+						and type(pos.y) == "number"
+						and type(pos.z) == "number" then
+						minetest.add_item(pos, leftover)
+					end
+				end
+			end
+		end
+	end
+
 	inv:set_size("craft", 4)
+	inv:set_width("craft", 2)
 	inv:set_size("craftpreview", 1)
 	for listname in pairs(equipment_groups) do
 		inv:set_size(listname, 1)
@@ -54,7 +77,7 @@ local function player_inventory_formspec()
 		"list[current_player;armor_chest;1.25,2.53;1,1;]",
 		"list[current_player;armor_legs;1.25,3.58;1,1;]",
 		"list[current_player;armor_feet;1.25,4.63;1,1;]",
-		"image[2.65,1.0;2.2,4.5;nexora_player_preview.png]",
+		"image[2.65,1.2;2.2,3.025;nexora_player_preview.png]",
 		"label[0.25,5.95;Mano secundaria]",
 		"list[current_player;offhand;1.25,5.7;1,1;]",
 		"label[5.3,0.72;FABRICACIÓN  /  2 x 2]",

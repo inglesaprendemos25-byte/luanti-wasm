@@ -106,6 +106,7 @@ minetest.register_node(modname .. ":crafting_table", {
 	on_construct = function(pos)
 		local inv = minetest.get_meta(pos):get_inventory()
 		inv:set_size("craft", 9)
+		inv:set_width("craft", 3)
 		inv:set_size("craftpreview", 1)
 		update_preview(pos)
 	end,

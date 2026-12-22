@@ -60,6 +60,8 @@ jobs:
           grep -Fq 'get_all_craft_recipes' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'register_node(modname .. ":crafting_table"' games/nexora/mods/nexora_core/crafting_station.lua
           grep -Fq 'get_craft_result' games/nexora/mods/nexora_core/crafting_station.lua
+          grep -Fq 'inv:set_width("craft", 2)' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'inv:set_width("craft", 3)' games/nexora/mods/nexora_core/crafting_station.lua
 
       - name: Build engine, web launcher and NEXORA packs
         working-directory: wasmgame
