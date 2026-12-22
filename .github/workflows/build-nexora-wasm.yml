@@ -30,6 +30,12 @@ jobs:
           python3 -c "import ast, pathlib; ast.parse(pathlib.Path('games/nexora/assets/generate_hud_assets.py').read_text(encoding='utf-8'))"
           python3 games/nexora/assets/generate_hud_assets.py /tmp/nexora-hud-assets
           test -s /tmp/nexora-hud-assets/nexora_hud_heart_full.png
+          test -s /tmp/nexora-hud-assets/nexora_hud_heart_half.png
+          test -s /tmp/nexora-hud-assets/nexora_hud_food_half.png
+          test -s /tmp/nexora-hud-assets/nexora_hud_drop_half.png
+          test -s /tmp/nexora-hud-assets/nexora_hud_armor_full.png
+          test -s /tmp/nexora-hud-assets/nexora_hud_armor_half.png
+          test -s /tmp/nexora-hud-assets/nexora_hud_armor_empty.png
           test -s /tmp/nexora-hud-assets/nexora_hud_compass_rose.png
           test -s /tmp/nexora-hud-assets/nexora_hud_compass_needle.png
           test -s /tmp/nexora-hud-assets/nexora_hud_compass_rose.png
@@ -82,9 +88,13 @@ jobs:
           grep -Fq 'register_on_dignode' /tmp/nexora-survival.lua
           grep -Fq 'function api.add_status_effect(player, effect_id, label, duration, icon)' /tmp/nexora-survival.lua
           grep -Fq 'function api.remove_status_effect(player, effect_id)' /tmp/nexora-survival.lua
-          grep -Fq 'format_effect_time(effect_list[1].remaining)' /tmp/nexora-survival.lua
           grep -Fq 'local function hud_vector2(value, defaults)' /tmp/nexora-survival.lua
           grep -Fq 'local function sanitize_hud_definition(definition)' /tmp/nexora-survival.lua
+          grep -Fq 'local function update_icon_row' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_heart_half.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_food_half.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_drop_half.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_armor_full.png' /tmp/nexora-survival.lua
           grep -Fq 'local add_ok, new_id = pcall' /tmp/nexora-survival.lua
           python3 - /tmp/nexora-survival.lua <<'PY'
           import pathlib
@@ -138,6 +148,12 @@ jobs:
           grep -Fq 'luanti/games/nexora/mods/nexora_core/textures/nexora_water.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_heart_full.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_heart_empty.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_heart_half.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_food_half.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_drop_half.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_armor_full.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_armor_half.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_armor_empty.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_food_full.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_food_empty.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_drop_full.png' /tmp/nexora-pack-contents.txt
@@ -149,6 +165,24 @@ jobs:
           grep -Fq 'textures/nexora_hud_panel_mission.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_panel_world.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_panel_effects.png' /tmp/nexora-pack-contents.txt
+          python3 - /tmp/nexora-survival.lua <<'PYHIDDEN'
+          import pathlib
+          import sys
+          source = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+          forbidden = (
+              'ensure_hud_element(player, "panel_mission"',
+              'ensure_hud_element(player, "panel_world"',
+              'ensure_hud_element(player, "panel_effects"',
+              'ensure_hud_element(player, "mission_text"',
+              'ensure_hud_element(player, "world_text"',
+              'ensure_hud_element(player, "effects_text"',
+              'world_clock_text()',
+          )
+          found = [item for item in forbidden if item in source]
+          if found:
+              raise SystemExit("Hidden HUD elements are still being created: " + ", ".join(found))
+          print("NEXORA HUD mission, world clock and effects overlays are disabled.")
+          PYHIDDEN
           grep -Fq 'textures/nexora_hud_panel_meter.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_energy_full.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_energy_empty.png' /tmp/nexora-pack-contents.txt
