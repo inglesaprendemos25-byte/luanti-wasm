@@ -256,8 +256,67 @@ def temperature_marker():
     write_png("nexora_hud_temperature_marker.png", width, height, pixels)
 
 
+def compass_rose():
+    width = height = 64
+    transparent = (0, 0, 0, 0)
+    pixels = [[transparent for _ in range(width)] for _ in range(height)]
+
+    def put(x, y, color):
+        if 0 <= x < width and 0 <= y < height:
+            pixels[y][x] = rgba(color)
+
+    # Circle and cardinal ticks.
+    for y in range(height):
+        for x in range(width):
+            distance = ((x - 31.5) ** 2 + (y - 31.5) ** 2) ** 0.5
+            if 28 <= distance <= 29.5:
+                put(x, y, "#9db4c1")
+    for angle in range(4):
+        if angle == 0:
+            for step in range(0, 7): put(32, 2 + step, "#d9e7ed")
+        elif angle == 1:
+            for step in range(0, 7): put(61 - step, 32, "#d9e7ed")
+        elif angle == 2:
+            for step in range(0, 7): put(32, 61 - step, "#d9e7ed")
+        else:
+            for step in range(0, 7): put(2 + step, 32, "#d9e7ed")
+
+    font = {
+        "N": ["101", "111", "111", "111", "101"],
+        "S": ["111", "100", "111", "001", "111"],
+        "E": ["111", "100", "110", "100", "111"],
+        "O": ["111", "101", "101", "101", "111"],
+    }
+
+    def draw_letter(letter, x0, y0):
+        for row, line in enumerate(font[letter]):
+            for column, pixel in enumerate(line):
+                if pixel == "1":
+                    put(x0 + column, y0 + row, "#f3f7f8")
+
+    draw_letter("N", 30, 7)
+    draw_letter("E", 55, 30)
+    draw_letter("S", 30, 53)
+    draw_letter("O", 6, 30)
+
+    # Contrasting needle around the center.
+    for y in range(17, 32):
+        half_width = max(0, (y - 17) // 3)
+        for x in range(32 - half_width, 33 + half_width):
+            put(x, y, "#e85b63")
+    for y in range(32, 47):
+        half_width = max(0, (46 - y) // 3)
+        for x in range(32 - half_width, 33 + half_width):
+            put(x, y, "#6ba7c4")
+    for y in range(29, 35):
+        for x in range(29, 35):
+            put(x, y, "#e5edf1")
+    write_png("nexora_hud_compass.png", width, height, pixels)
+
+
 temperature_gradient()
 temperature_marker()
+compass_rose()
 
 expected = [
     "nexora_hud_heart_full.png", "nexora_hud_heart_empty.png",
@@ -270,6 +329,7 @@ expected = [
     "nexora_hud_energy_full.png", "nexora_hud_energy_empty.png",
     "nexora_hud_xp_full.png", "nexora_hud_xp_empty.png",
     "nexora_hud_temperature_gradient.png", "nexora_hud_temperature_marker.png",
+    "nexora_hud_compass.png",
 ]
 for filename in expected:
     data = (OUT / filename).read_bytes()
