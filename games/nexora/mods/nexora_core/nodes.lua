@@ -26,7 +26,7 @@ minetest.register_node(modname .. ":grass", {
 		"nexora_grass_side.png"
 	},
 	is_ground_content = true,
-	groups = {crumbly = 3, oddly_breakable_by_hand = 3},
+	groups = {cracky = 3},
 	drop = modname .. ":dirt"
 })
 
