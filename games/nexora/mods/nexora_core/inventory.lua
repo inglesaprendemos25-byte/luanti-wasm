@@ -3,16 +3,17 @@
 
 local modname = minetest.get_current_modname() or "nexora_core"
 
--- El nodo de cesped esta centrado en Y=6 y su cara superior esta en Y=6.5.
--- El jugador aparece con los pies justo sobre esa cara superior.
-local SPAWN_POS = {x = 0, y = 6.5, z = 0}
+-- La Capital usa la misma altura base del relieve: superficie en Y=16.
+-- El jugador aparece con los pies justo sobre la cara superior del cesped.
+local SPAWN_SURFACE_Y = 16
+local SPAWN_POS = {x = 0, y = SPAWN_SURFACE_Y + 0.5, z = 0}
 local EMPTY_START_VERSION = 4
-local SAFE_SPAWN_VERSION = 8
+local SAFE_SPAWN_VERSION = 9
 local spawn_requests = {}
 local spawn_well_pending = {}
 local spawn_request_serial = 0
 local SPAWN_MIN = {x = -8, y = 0, z = -8}
-local SPAWN_MAX = {x = 8, y = 24, z = 8}
+local SPAWN_MAX = {x = 8, y = 40, z = 8}
 
 local function stop_player_motion(player)
 	-- ObjectRef:set_velocity es solo para Lua entities; en jugadores no funciona.
@@ -26,14 +27,18 @@ local function stop_player_motion(player)
 end
 
 local function prepare_spawn_platform()
-	for x = -6, 6 do
-		for z = -6, 6 do
-			minetest.set_node({x = x, y = 4, z = z}, {name = modname .. ":stone"})
-			minetest.set_node({x = x, y = 5, z = z}, {name = modname .. ":dirt"})
-			minetest.set_node({x = x, y = 6, z = z}, {name = modname .. ":grass"})
+	-- Amplia el suelo seguro de la Capital y rellena el antiguo desnivel.
+	-- La plataforma queda conectada al terreno previo, no flotando sobre el pozo.
+	for x = -8, 8 do
+		for z = -8, 8 do
+			for y = 7, SPAWN_SURFACE_Y - 2 do
+				minetest.set_node({x = x, y = y, z = z}, {name = modname .. ":stone"})
+			end
+			minetest.set_node({x = x, y = SPAWN_SURFACE_Y - 1, z = z}, {name = modname .. ":dirt"})
+			minetest.set_node({x = x, y = SPAWN_SURFACE_Y, z = z}, {name = modname .. ":grass"})
 
-			-- Solo se despeja el area durante la migracion inicial.
-			for y = 7, 20 do
+			-- Deja altura libre para el jugador y evita techos/restos antiguos.
+			for y = SPAWN_SURFACE_Y + 1, SPAWN_SURFACE_Y + 20 do
 				minetest.set_node({x = x, y = y, z = z}, {name = "air"})
 			end
 		end
@@ -67,6 +72,36 @@ local function is_spawn_space_clear(pos)
 	return def ~= nil and (not def.walkable or def.buildable_to == true)
 end
 
+-- Un suelo rodeado por paredes varios bloques mas altas es el fondo de un
+-- hueco, no una superficie apropiada para la aparicion.
+local function is_surface_not_in_depression(x, y, z)
+	local samples = {
+		{-3, 0}, {3, 0}, {0, -3}, {0, 3},
+		{-3, -3}, {-3, 3}, {3, -3}, {3, 3},
+	}
+	local higher_sides = 0
+	for _, sample in ipairs(samples) do
+		local higher_ground = false
+		for check_y = y + 3, y + 12 do
+			if is_safe_spawn_floor({
+				x = x + sample[1],
+				y = check_y,
+				z = z + sample[2],
+			}) then
+				higher_ground = true
+				break
+			end
+		end
+		if higher_ground then
+			higher_sides = higher_sides + 1
+			if higher_sides >= 4 then
+				return false
+			end
+		end
+	end
+	return true
+end
+
 -- Busca el bloque transitable mas alto de la columna solicitada. Si esta
 -- ocupado, prueba columnas cercanas, siempre comprobando dos bloques libres.
 local function find_safe_surface_spawn(target)
@@ -79,6 +114,10 @@ local function find_safe_surface_spawn(target)
 		{2, 0}, {0, 2}, {-2, 0}, {0, -2},
 		{2, 1}, {1, 2}, {-1, 2}, {-2, 1},
 		{-2, -1}, {-1, -2}, {1, -2}, {2, -1},
+		{3, 0}, {0, 3}, {-3, 0}, {0, -3},
+		{3, 2}, {2, 3}, {-2, 3}, {-3, 2},
+		{-3, -2}, {-2, -3}, {2, -3}, {3, -2},
+		{4, 0}, {0, 4}, {-4, 0}, {0, -4},
 	}
 	local highest_y = math.floor(target.y + 34)
 	local lowest_y = math.floor(target.y - 34)
@@ -90,7 +129,8 @@ local function find_safe_surface_spawn(target)
 			local floor_pos = {x = x, y = y, z = z}
 			if is_safe_spawn_floor(floor_pos)
 				and is_spawn_space_clear({x = x, y = y + 1, z = z})
-				and is_spawn_space_clear({x = x, y = y + 2, z = z}) then
+				and is_spawn_space_clear({x = x, y = y + 2, z = z})
+				and is_surface_not_in_depression(x, y, z) then
 				return {x = x, y = y + 0.5, z = z}
 			end
 		end
@@ -121,23 +161,23 @@ end
 
 
 local function build_spawn_water_well(player)
-	if player:get_meta():get_int("nexora_spawn_well_v1") == 1 then return end
+	if player:get_meta():get_int("nexora_spawn_well_v2") == 1 then return end
 	for x = 4, 6 do
 		for z = -1, 1 do
-			minetest.set_node({x = x, y = 5, z = z}, {name = modname .. ":stone"})
+			minetest.set_node({x = x, y = SPAWN_SURFACE_Y - 1, z = z}, {name = modname .. ":stone"})
 			if x == 5 and z == 0 then
-				minetest.set_node({x = x, y = 6, z = z}, {name = modname .. ":water_source"})
+				minetest.set_node({x = x, y = SPAWN_SURFACE_Y, z = z}, {name = modname .. ":water_source"})
 			else
-				minetest.set_node({x = x, y = 6, z = z}, {name = modname .. ":stone"})
+				minetest.set_node({x = x, y = SPAWN_SURFACE_Y, z = z}, {name = modname .. ":stone"})
 			end
 		end
 	end
-	player:get_meta():set_int("nexora_spawn_well_v1", 1)
+	player:get_meta():set_int("nexora_spawn_well_v2", 1)
 end
 
 local function ensure_spawn_water_well(player)
 	local name = player:get_player_name()
-	if player:get_meta():get_int("nexora_spawn_well_v1") == 1 or spawn_well_pending[name] then
+	if player:get_meta():get_int("nexora_spawn_well_v2") == 1 or spawn_well_pending[name] then
 		return
 	end
 	spawn_well_pending[name] = true
@@ -220,9 +260,9 @@ local function move_to_safe_spawn(player, restore_health, create_platform, clear
 			clear_initial_inventory(current)
 		end
 
-		current:get_meta():set_int("nexora_safe_spawn_v8", 1)
+		current:get_meta():set_int("nexora_safe_spawn_v9", 1)
 		spawn_requests[player_name] = nil
-		minetest.log("action", "[NEXORA] Aparicion segura v8 sobre superficie completada para " .. player_name)
+		minetest.log("action", "[NEXORA] Aparicion segura v9 sobre superficie completada para " .. player_name)
 	end)
 
 	-- Si el mapa tarda en emerger, no se restaura la gravedad antes de colocar
@@ -262,14 +302,12 @@ minetest.register_on_joinplayer(function(player)
 		end
 	end
 
-	-- v8 corrige la posicion vertical: conserva la plataforma anterior y busca
-	-- el bloque transitable mas alto con espacio para el jugador.
+	-- v9 repara la antigua depresion de la Capital y traslada al jugador
+	-- a la superficie nueva, incluso si ya tenia guardada la version v8.
 	if meta:get_int("nexora_safe_spawn_v" .. SAFE_SPAWN_VERSION) ~= 1 then
-		local has_previous_platform = meta:get_int("nexora_safe_spawn_v7") == 1
-			or meta:get_int("nexora_safe_spawn_v6") == 1
-		move_to_safe_spawn(player, true, not has_previous_platform, false)
+		move_to_safe_spawn(player, true, true, false)
 	else
-		-- Los jugadores que ya tenian el spawn v8 reciben el pozo sin moverlos.
+		-- La plataforma ya existe; solo se completa el pozo si falta.
 		ensure_spawn_water_well(player)
 	end
 end)
@@ -286,4 +324,4 @@ minetest.register_on_respawnplayer(function(player)
 	return true
 end)
 
-minetest.log("action", "[NEXORA] Inventario vacio de 36 espacios y aparicion segura v8 sobre superficie cargados.")
+minetest.log("action", "[NEXORA] Inventario vacio de 36 espacios y aparicion segura v9 sobre superficie cargados.")

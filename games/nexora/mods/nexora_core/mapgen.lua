@@ -149,8 +149,10 @@ minetest.register_on_generated(function(minp, maxp)
 		heights[x] = {}
 		for z = minp.z, maxp.z do
 			local surface_y = get_surface_y(x, z)
+			-- La Capital se integra a la altura base del relieve; Y=6 creaba
+			-- una depresion de diez bloques que parecia un pozo de aparicion.
 			if math.abs(x) <= 8 and math.abs(z) <= 8 then
-				surface_y = 6
+				surface_y = 16
 			end
 			heights[x][z] = surface_y
 

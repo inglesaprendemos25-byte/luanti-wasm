@@ -80,7 +80,7 @@ jobs:
           fi
           grep -Fq 'local function safe_content_id(name, fallback)' /tmp/nexora-mapgen.lua
           grep -Fq 'local function find_safe_surface_spawn' /tmp/nexora-inventory.lua
-          grep -Fq 'nexora_safe_spawn_v8' /tmp/nexora-inventory.lua
+          grep -Fq 'nexora_safe_spawn_v9' /tmp/nexora-inventory.lua
           grep -Fq 'nexora_hud_heart_full.png' /tmp/nexora-survival.lua
           grep -Fq 'nexora_hud_drop_full.png' /tmp/nexora-survival.lua
           grep -Fq 'nexora_hud_temperature_gradient.png' /tmp/nexora-survival.lua
@@ -142,8 +142,12 @@ jobs:
           grep -Fq 'nexora_hud_food_full.png' /tmp/nexora-survival.lua
           grep -Fq 'liquidtype = "source"' /tmp/nexora-nodes.lua
           grep -Fq 'nexora_water.png' /tmp/nexora-nodes.lua
-          grep -Fq 'nexora_spawn_well_v1' /tmp/nexora-inventory.lua
-          grep -Fq 'SAFE_SPAWN_VERSION = 8' /tmp/nexora-inventory.lua
+          grep -Fq 'nexora_spawn_well_v2' /tmp/nexora-inventory.lua
+          grep -Fq 'SAFE_SPAWN_VERSION = 9' /tmp/nexora-inventory.lua
+          grep -Fq 'local SPAWN_POS = {x = 0, y = SPAWN_SURFACE_Y + 0.5, z = 0}' /tmp/nexora-inventory.lua
+          grep -Fq 'local function is_surface_not_in_depression' /tmp/nexora-inventory.lua
+          grep -Fq 'surface_y = 16' /tmp/nexora-mapgen.lua
+          grep -Fq 'for y = 7, SPAWN_SURFACE_Y - 2 do' /tmp/nexora-inventory.lua
           tar --zstd -tf wasmgame/site/engine/packs/nexora.pack > /tmp/nexora-pack-contents.txt
           grep -Fq 'luanti/games/nexora/mods/nexora_core/textures/nexora_water.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_heart_full.png' /tmp/nexora-pack-contents.txt
