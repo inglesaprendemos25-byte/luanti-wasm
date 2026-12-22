@@ -62,9 +62,23 @@ local function consume_recipe(pos, player, taken_stack)
 	update_preview(pos)
 end
 
-local function table_formspec(pos)
+local function station_slot_tooltip(fs, inv, listname, index, x, y)
+	local stack = inv and inv:get_stack(listname, index)
+	if not stack or stack:is_empty() then return end
+	local def = stack:get_definition()
+	local description = (def and def.description) or stack:get_name()
+	local text = description .. "\\nCantidad: " .. tostring(stack:get_count()) ..
+		"\\nID: " .. stack:get_name()
+	table.insert(fs, "tooltip[" .. string.format("%.2f", x) .. "," ..
+		string.format("%.2f", y) .. ";1,1;" ..
+		minetest.formspec_escape(text) .. ";#090e14;#ffffff]")
+end
+
+local function table_formspec(pos, player)
 	local node_inv = "nodemeta:" .. string.format("%d,%d,%d", pos.x, pos.y, pos.z)
-	return table.concat({
+	local station_inv = minetest.get_meta(pos):get_inventory()
+	local player_inv = player and player:get_inventory()
+	local fs = {
 		"formspec_version[6]", "size[12.5,10.85]",
 		"bgcolor[#101820;true]",
 		"listcolors[#263747;#3d566c;#101820;#090e14;#ffffff]",
@@ -82,7 +96,29 @@ local function table_formspec(pos)
 		"list[current_player;main;0.5,9.7;9,1;]",
 		"listring[" .. node_inv .. ";craft]",
 		"listring[current_player;main]",
-	})
+	}
+
+	for i = 1, 9 do
+		local col = (i - 1) % 3
+		local row = math.floor((i - 1) / 3)
+		station_slot_tooltip(fs, station_inv, "craft", i,
+			4.5 + col * 1.25, 1.3 + row * 1.25)
+	end
+	station_slot_tooltip(fs, station_inv, "craftpreview", 1, 9.0, 2.1)
+	if player_inv then
+		for row = 0, 2 do
+			for col = 0, 8 do
+				local index = 10 + row * 9 + col
+				station_slot_tooltip(fs, player_inv, "main", index,
+					0.5 + col * 1.25, 5.98 + row * 1.25)
+			end
+		end
+		for col = 0, 8 do
+			station_slot_tooltip(fs, player_inv, "main", col + 1,
+				0.5 + col * 1.25, 9.7)
+		end
+	end
+	return table.concat(fs)
 end
 
 local function show_table(player, pos)
@@ -90,7 +126,7 @@ local function show_table(player, pos)
 	local node = minetest.get_node_or_nil(pos)
 	if not node or node.name ~= modname .. ":crafting_table" then return end
 	station_sessions[player:get_player_name()] = {x = pos.x, y = pos.y, z = pos.z}
-	minetest.show_formspec(player:get_player_name(), STATION_FORM, table_formspec(pos))
+	minetest.show_formspec(player:get_player_name(), STATION_FORM, table_formspec(pos, player))
 end
 
 minetest.register_node(modname .. ":crafting_table", {
@@ -129,8 +165,9 @@ minetest.register_node(modname .. ":crafting_table", {
 		if to_list == "craft" then return count end
 		return 0
 	end,
-	on_metadata_inventory_put = function(pos)
+	on_metadata_inventory_put = function(pos, listname, index, stack, player)
 		update_preview(pos)
+		if player and player:is_player() then show_table(player, pos) end
 	end,
 	on_metadata_inventory_take = function(pos, listname, index, stack, player)
 		if listname == "craftpreview" then
@@ -138,9 +175,11 @@ minetest.register_node(modname .. ":crafting_table", {
 		else
 			update_preview(pos)
 		end
+		if player and player:is_player() then show_table(player, pos) end
 	end,
-	on_metadata_inventory_move = function(pos)
+	on_metadata_inventory_move = function(pos, from_list, from_index, to_list, to_index, count, player)
 		update_preview(pos)
+		if player and player:is_player() then show_table(player, pos) end
 	end,
 	on_destruct = function(pos)
 		local inv = minetest.get_meta(pos):get_inventory()

@@ -26,6 +26,34 @@ local function esc(value)
 	return minetest.formspec_escape(tostring(value or ""))
 end
 
+local function slot_tooltip(fs, inv, listname, index, x, y)
+	if not inv then return end
+	local stack = inv:get_stack(listname, index)
+	if not stack or stack:is_empty() then return end
+	local def = stack:get_definition()
+	local description = (def and def.description) or stack:get_name()
+	local text = description .. "\\nCantidad: " .. tostring(stack:get_count()) ..
+		"\\nID: " .. stack:get_name()
+	table.insert(fs, "tooltip[" .. string.format("%.2f", x) .. "," ..
+		string.format("%.2f", y) .. ";1,1;" .. esc(text) ..
+		";#090e14;#ffffff]")
+end
+
+local function inventory_signature(player)
+	local inv = player:get_inventory()
+	if not inv then return "" end
+	local parts = {}
+	local lists = {"main", "craft", "craftpreview", "armor_head",
+		"armor_chest", "armor_legs", "armor_feet", "offhand"}
+	for _, listname in ipairs(lists) do
+		table.insert(parts, listname)
+		for _, stack in ipairs(inv:get_list(listname) or {}) do
+			table.insert(parts, stack:to_string())
+		end
+	end
+	return table.concat(parts, "|")
+end
+
 local function ensure_player_lists(player)
 	local inv = player:get_inventory()
 	if not inv then return end
@@ -60,8 +88,8 @@ local function ensure_player_lists(player)
 	end
 end
 
-local function player_inventory_formspec()
-	return table.concat({
+local function player_inventory_formspec(player)
+	local fs = {
 		"formspec_version[6]",
 		"size[12.5,11.55]",
 		"bgcolor[#111923;true]",
@@ -93,7 +121,38 @@ local function player_inventory_formspec()
 		"listring[current_player;main]",
 		"listring[current_player;craft]",
 		"listring[current_player;offhand]",
-	})
+	}
+
+	local inv = player and player:get_inventory()
+	if inv then
+		for i = 1, 4 do
+			local positions = {
+				{x = 1.25, y = 1.48},
+				{x = 1.25, y = 2.53},
+				{x = 1.25, y = 3.58},
+				{x = 1.25, y = 4.63},
+			}
+			slot_tooltip(fs, inv, ({"armor_head", "armor_chest", "armor_legs", "armor_feet"})[i],
+				1, positions[i].x, positions[i].y)
+		end
+		slot_tooltip(fs, inv, "offhand", 1, 1.25, 5.7)
+		for i = 1, 4 do
+			local col = (i - 1) % 2
+			local row = math.floor((i - 1) / 2)
+			slot_tooltip(fs, inv, "craft", i, 5.65 + col * 1.25, 1.35 + row * 1.25)
+		end
+		slot_tooltip(fs, inv, "craftpreview", 1, 8.95, 1.85)
+		for row = 0, 2 do
+			for col = 0, 8 do
+				local index = 10 + row * 9 + col
+				slot_tooltip(fs, inv, "main", index, 0.5 + col * 1.25, 6.8 + row * 1.25)
+			end
+		end
+		for col = 0, 8 do
+			slot_tooltip(fs, inv, "main", col + 1, 0.5 + col * 1.25, 10.3)
+		end
+	end
+	return table.concat(fs)
 end
 
 local function classify_item(item_name)
@@ -363,7 +422,7 @@ _G.nexora_ui = {
 	refresh_inventory = function(player)
 		if not player or not player:is_player() then return end
 		ensure_player_lists(player)
-		player:set_inventory_formspec(player_inventory_formspec())
+		player:set_inventory_formspec(player_inventory_formspec(player))
 	end,
 }
 
@@ -432,6 +491,25 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	return true
 end)
 
+local inventory_snapshots = {}
+local snapshot_timer = 0
+
+minetest.register_globalstep(function(dtime)
+	snapshot_timer = snapshot_timer + dtime
+	if snapshot_timer < 0.4 then return end
+	snapshot_timer = 0
+	for _, player in ipairs(minetest.get_connected_players()) do
+		local name = player:get_player_name()
+		local signature = inventory_signature(player)
+		if inventory_snapshots[name] ~= signature then
+			inventory_snapshots[name] = signature
+			if _G.nexora_ui and _G.nexora_ui.refresh_inventory then
+				_G.nexora_ui.refresh_inventory(player)
+			end
+		end
+	end
+end)
+
 minetest.register_on_joinplayer(function(player)
 	ensure_player_lists(player)
 	local name = player:get_player_name()
@@ -439,13 +517,16 @@ minetest.register_on_joinplayer(function(player)
 		local current = minetest.get_player_by_name(name)
 		if current and type(current.set_inventory_formspec) == "function" then
 			ensure_player_lists(current)
-			current:set_inventory_formspec(player_inventory_formspec())
+			current:set_inventory_formspec(player_inventory_formspec(current))
+			inventory_snapshots[name] = inventory_signature(current)
 		end
 	end)
 end)
 
 minetest.register_on_leaveplayer(function(player)
-	book_state[player:get_player_name()] = nil
+	local name = player:get_player_name()
+	book_state[name] = nil
+	inventory_snapshots[name] = nil
 end)
 
 minetest.log("action", "[NEXORA] Inventario 2x2, equipo, vista 3D y libro de recetas cargados.")
