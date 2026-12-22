@@ -8,12 +8,12 @@ local modname = minetest.get_current_modname() or "nexora_core"
 local SPAWN_SURFACE_Y = 16
 local SPAWN_POS = {x = 0, y = SPAWN_SURFACE_Y + 0.5, z = 0}
 local EMPTY_START_VERSION = 4
-local SAFE_SPAWN_VERSION = 9
+local SAFE_SPAWN_VERSION = 10
 local spawn_requests = {}
 local spawn_well_pending = {}
 local spawn_request_serial = 0
-local SPAWN_MIN = {x = -8, y = 0, z = -8}
-local SPAWN_MAX = {x = 8, y = 40, z = 8}
+local SPAWN_MIN = {x = -32, y = 0, z = -32}
+local SPAWN_MAX = {x = 32, y = 40, z = 32}
 
 local function stop_player_motion(player)
 	-- ObjectRef:set_velocity es solo para Lua entities; en jugadores no funciona.
@@ -27,17 +27,17 @@ local function stop_player_motion(player)
 end
 
 local function prepare_spawn_platform()
-	-- Amplia el suelo seguro de la Capital y rellena el antiguo desnivel.
-	-- La plataforma queda conectada al terreno previo, no flotando sobre el pozo.
-	for x = -8, 8 do
-		for z = -8, 8 do
+	-- Plaza segura amplia: 49 x 49 bloques al nivel de la superficie.
+	-- Asi el terreno natural no deja paredes altas alrededor del punto inicial.
+	for x = -24, 24 do
+		for z = -24, 24 do
 			for y = 7, SPAWN_SURFACE_Y - 2 do
 				minetest.set_node({x = x, y = y, z = z}, {name = modname .. ":stone"})
 			end
 			minetest.set_node({x = x, y = SPAWN_SURFACE_Y - 1, z = z}, {name = modname .. ":dirt"})
 			minetest.set_node({x = x, y = SPAWN_SURFACE_Y, z = z}, {name = modname .. ":grass"})
 
-			-- Deja altura libre para el jugador y evita techos/restos antiguos.
+			-- Se despeja el volumen vertical completo de la plaza.
 			for y = SPAWN_SURFACE_Y + 1, SPAWN_SURFACE_Y + 20 do
 				minetest.set_node({x = x, y = y, z = z}, {name = "air"})
 			end
@@ -193,16 +193,17 @@ local function move_to_safe_spawn(player, restore_health, create_platform, clear
 	local player_name = player:get_player_name()
 	local survival_api = _G.nexora_core_api
 	local custom_spawn = survival_api and survival_api.get_respawn_point and survival_api.get_respawn_point(player)
-	local target_pos = custom_spawn or SPAWN_POS
+	local target_pos = (create_platform and SPAWN_POS) or custom_spawn or SPAWN_POS
+	local horizontal_radius = create_platform and 32 or 8
 	local emerge_min = {
-		x = math.floor(target_pos.x) - 8,
-		y = math.floor(target_pos.y) - 34,
-		z = math.floor(target_pos.z) - 8,
+		x = math.floor(target_pos.x) - horizontal_radius,
+		y = create_platform and 0 or math.floor(target_pos.y - 34),
+		z = math.floor(target_pos.z) - horizontal_radius,
 	}
 	local emerge_max = {
-		x = math.floor(target_pos.x) + 8,
-		y = math.floor(target_pos.y) + 34,
-		z = math.floor(target_pos.z) + 8,
+		x = math.floor(target_pos.x) + horizontal_radius,
+		y = create_platform and 40 or math.floor(target_pos.y + 34),
+		z = math.floor(target_pos.z) + horizontal_radius,
 	}
 	spawn_request_serial = spawn_request_serial + 1
 	local request_id = spawn_request_serial
@@ -260,9 +261,9 @@ local function move_to_safe_spawn(player, restore_health, create_platform, clear
 			clear_initial_inventory(current)
 		end
 
-		current:get_meta():set_int("nexora_safe_spawn_v9", 1)
+		current:get_meta():set_int("nexora_safe_spawn_v10", 1)
 		spawn_requests[player_name] = nil
-		minetest.log("action", "[NEXORA] Aparicion segura v9 sobre superficie completada para " .. player_name)
+		minetest.log("action", "[NEXORA] Aparicion segura v10 sobre superficie completada para " .. player_name)
 	end)
 
 	-- Si el mapa tarda en emerger, no se restaura la gravedad antes de colocar
@@ -324,4 +325,4 @@ minetest.register_on_respawnplayer(function(player)
 	return true
 end)
 
-minetest.log("action", "[NEXORA] Inventario vacio de 36 espacios y aparicion segura v9 sobre superficie cargados.")
+minetest.log("action", "[NEXORA] Inventario vacio de 36 espacios y aparicion segura v10 sobre superficie cargados.")

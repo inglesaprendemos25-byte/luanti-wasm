@@ -149,10 +149,14 @@ minetest.register_on_generated(function(minp, maxp)
 		heights[x] = {}
 		for z = minp.z, maxp.z do
 			local surface_y = get_surface_y(x, z)
-			-- La Capital se integra a la altura base del relieve; Y=6 creaba
-			-- una depresion de diez bloques que parecia un pozo de aparicion.
-			if math.abs(x) <= 8 and math.abs(z) <= 8 then
+			-- La Capital tiene una plaza amplia y abierta, no una cubeta.
+			-- El anillo exterior sube gradualmente hasta recuperar el relieve natural.
+			local capital_radius = math.max(math.abs(x), math.abs(z))
+			if capital_radius <= 24 then
 				surface_y = 16
+			elseif capital_radius <= 40 then
+				local transition = smoothstep((capital_radius - 24) / 16)
+				surface_y = math.floor(lerp(16, surface_y, transition) + 0.5)
 			end
 			heights[x][z] = surface_y
 
