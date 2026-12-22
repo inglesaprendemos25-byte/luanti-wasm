@@ -92,10 +92,10 @@ jobs:
           import sys
 
           source = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-          vector_fields = re.compile(r"\\b(position|offset|alignment|scale|size)\\s*=\\s*\\{([^}]*)\\}")
+          vector_fields = re.compile(r"\b(position|offset|alignment|scale|size)\s*=\s*\{([^}]*)\}")
           invalid = []
           for match in vector_fields.finditer(source):
-              if not re.search(r"\\by\\s*=", match.group(2)):
+              if not re.search(r"\by\s*=", match.group(2)):
                   invalid.append((match.group(1), match.group(0)))
           if invalid:
               for field, definition in invalid:
