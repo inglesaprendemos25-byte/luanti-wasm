@@ -97,6 +97,7 @@ jobs:
           test -s /tmp/nexora-inventory-ui.lua
           test -s /tmp/nexora-crafting-station.lua
           test -s /tmp/nexora-inventory-preview.glb
+          python3 -c "import json,pathlib,struct; d=pathlib.Path('/tmp/nexora-inventory-preview.glb').read_bytes(); assert d[:4]==b'glTF' and struct.unpack_from('<I',d,4)[0]==2 and struct.unpack_from('<I',d,8)[0]==len(d); n,t=struct.unpack_from('<II',d,12); assert t==0x4e4f534a; g=json.loads(d[20:20+n].decode('utf-8')); assert g.get('asset',{}).get('version')=='2.0' and len(g.get('nodes',[]))>=1"
           grep -Fq 'nexora_recipe_book.png' /tmp/nexora-inventory-ui.lua
           grep -Fq 'nexora_tool_pick_wood.png' /tmp/nexora-tools.lua
           grep -Fq 'nexora_tool_pick_stone.png' /tmp/nexora-tools.lua
