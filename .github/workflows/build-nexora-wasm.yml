@@ -82,7 +82,7 @@ jobs:
           grep -Fq 'register_on_dignode' /tmp/nexora-survival.lua
           grep -Fq 'function api.add_status_effect(player, effect_id, label, duration, icon)' /tmp/nexora-survival.lua
           grep -Fq 'function api.remove_status_effect(player, effect_id)' /tmp/nexora-survival.lua
-          grep -Fq 'format_effect_time(effect.remaining)' /tmp/nexora-survival.lua
+          grep -Fq 'format_effect_time(effect_list[1].remaining)' /tmp/nexora-survival.lua
           if grep -Eiq 'SED \\[|ENERGIA \\[' /tmp/nexora-survival.lua; then
             echo "ERROR: el HUD contiene el antiguo texto plano de sed/energia." >&2
             exit 1
@@ -103,7 +103,7 @@ jobs:
           grep -Fq 'MAX_ENERGY = 100' /tmp/nexora-survival.lua
           grep -Fq 'api.apply_physics' /tmp/nexora-survival.lua
           grep -Fq 'api.set_respawn_point' /tmp/nexora-survival.lua
-          grep -Fq 'nexora_hunger_full.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_food_full.png' /tmp/nexora-survival.lua
           grep -Fq 'liquidtype = "source"' /tmp/nexora-nodes.lua
           grep -Fq 'nexora_water.png' /tmp/nexora-nodes.lua
           grep -Fq 'nexora_spawn_well_v1' /tmp/nexora-inventory.lua
