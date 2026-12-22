@@ -535,12 +535,19 @@ local function update_hud(player)
 		z_index = 20, name = "NEXORA active effects",
 	})
 
+	-- Las letras cardinales permanecen fijas; solo gira la aguja roja/azul.
 	ensure_hud_element(player, "compass_rose", {
-		hud_elem_type = "compass", position = {x = 0.93, y = 0.125},
-		alignment = {x = 0, y = 0}, offset = {x = 0, y = 0},
-		direction = 0, text = "nexora_hud_compass.png",
-		size = {x = 60, y = 60}, z_index = 5,
-		name = "NEXORA minimap cardinal compass",
+		hud_elem_type = "image", position = {x = 1, y = 0},
+		alignment = {x = 0, y = 0}, offset = {x = -64, y = 64},
+		scale = {x = 1, y = 1}, text = "nexora_hud_compass_rose.png",
+		z_index = 5, name = "NEXORA minimap cardinal labels",
+	})
+	ensure_hud_element(player, "compass_needle", {
+		hud_elem_type = "compass", position = {x = 1, y = 0},
+		alignment = {x = 0, y = 0}, offset = {x = -64, y = 64},
+		direction = 0, text = "nexora_hud_compass_needle.png",
+		size = {x = 64, y = 64}, z_index = 6,
+		name = "NEXORA rotating minimap needle",
 	})
 
 	-- Temperatura: valor en grados Celsius y marcador sobre un gradiente frio-calor.
