@@ -92,8 +92,8 @@ local function slot_tooltip(fs, inv, listname, index, point)
 	if not stack or stack:is_empty() then return false end
 	local def = stack:get_definition()
 	local description = (def and def.description) or stack:get_name()
-	local tooltip_text = description .. "\\nCantidad: " .. tostring(stack:get_count()) ..
-		"\\nID: " .. stack:get_name()
+	local tooltip_text = description .. "\nCantidad: " .. tostring(stack:get_count()) ..
+		"\nID: " .. stack:get_name()
 	table.insert(fs, string.format(
 		"tooltip[%.2f,%.2f;1,1;%s;#090e14;#ffffff]",
 		point.x, point.y, esc(tooltip_text)
@@ -138,6 +138,9 @@ end
 
 local function player_inventory_formspec(player)
 	local L = INVENTORY_LAYOUT
+	local left_slot_x = L.margin + 0.30
+	local equipment_label_x = left_slot_x + 1.14
+	local inventory_x = L.margin + 0.62
 	local fs = {
 		"formspec_version[4]",
 		string.format("size[%.2f,%.2f]", L.width, L.height),
@@ -187,29 +190,29 @@ local function player_inventory_formspec(player)
 		{list = "armor_feet", label = "BOTAS", y = 4.58},
 	}
 	for _, entry in ipairs(equipment_slots) do
-		local point = layout_point(0.68, entry.y)
+		local point = layout_point(left_slot_x, entry.y)
 		append_inventory_list(fs, entry.list, point, 1, 1)
-		table.insert(fs, string.format("label[1.82,%.2f;%s]", entry.y + 0.34, entry.label))
+		table.insert(fs, string.format(string.format("label[%.2f,%.2f;%s]", equipment_label_x, entry.y + 0.34, entry.label))
 	end
 
-	local offhand_point = layout_point(0.68, 5.58)
+	local offhand_point = layout_point(left_slot_x, 5.58)
 	append_inventory_list(fs, "offhand", offhand_point, 1, 1)
-	table.insert(fs, "label[1.82,5.92;MANO SEC.]")
+	table.insert(fs, string.format("label[%.2f,5.92;MANO SEC.]", equipment_label_x))
 
 	local craft_point = layout_point(6.62, 2.35)
 	append_inventory_list(fs, "craft", craft_point, 2, 2)
 	local result_point = layout_point(10.12, 3.02)
 	append_inventory_list(fs, "craftpreview", result_point, 1, 1)
 
-	local main_point = layout_point(1.00, 7.62)
+	local main_point = layout_point(inventory_x, 7.62)
 	append_inventory_list(fs, "main", main_point, 9, 3, 9)
-	local hotbar_point = layout_point(1.00, 11.82)
+	local hotbar_point = layout_point(inventory_x, 11.82)
 	append_inventory_list(fs, "main", hotbar_point, 9, 1)
 
 	local inv = player and player:get_inventory()
 	if inv then
 		for _, entry in ipairs(equipment_slots) do
-			slot_tooltip(fs, inv, entry.list, 1, layout_point(0.68, entry.y))
+			slot_tooltip(fs, inv, entry.list, 1, layout_point(left_slot_x, entry.y))
 		end
 		slot_tooltip(fs, inv, "offhand", 1, offhand_point)
 
