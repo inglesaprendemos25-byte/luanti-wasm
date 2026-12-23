@@ -27,20 +27,82 @@ local function esc(value)
 	return minetest.formspec_escape(tostring(value or ""))
 end
 
-local function slot_tooltip(fs, inv, listname, index, x, y)
-	if not inv then return end
-	local stack = inv:get_stack(listname, index)
-	if not stack or stack:is_empty() then return end
-	local def = stack:get_definition()
-	local description = (def and def.description) or stack:get_name()
-	local text = description .. "\nCantidad: " .. tostring(stack:get_count()) ..
-		"\nID: " .. stack:get_name()
-	table.insert(fs, "tooltip[" .. string.format("%.2f", x) .. "," ..
-		string.format("%.2f", y) .. ";1,1;" .. esc(text) ..
-		";#090e14;#ffffff]")
+local INVENTORY_LAYOUT = {
+	width = 13.4,
+	height = 13.35,
+	margin = 0.38,
+	gap = 0.18,
+	slot_step = 1.25,
+}
+
+local function valid_form_number(value)
+	return type(value) == "number"
+		and value == value
+		and value > -1000
+		and value < 1000
 end
 
-local function ensure_player_lists(player)
+-- Devuelve una coordenada validada para listas, etiquetas y tooltips.
+local function layout_point(x, y, col, row, step_x, step_y)
+	if not valid_form_number(x) or not valid_form_number(y) then return nil end
+	col = col or 0
+	row = row or 0
+	step_x = step_x or 0
+	step_y = step_y or 0
+	if not valid_form_number(col) or not valid_form_number(row)
+		or not valid_form_number(step_x) or not valid_form_number(step_y) then
+		return nil
+	end
+	local point = {x = x + col * step_x, y = y + row * step_y}
+	if not valid_form_number(point.x) or not valid_form_number(point.y) then return nil end
+	return point
+end
+
+local function point_text(point)
+	if type(point) ~= "table"
+		or not valid_form_number(point.x)
+		or not valid_form_number(point.y) then
+		return nil
+	end
+	return string.format("%.2f,%.2f", point.x, point.y)
+end
+
+local function append_inventory_list(fs, listname, point, columns, rows, start_index)
+	local coords = point_text(point)
+	if not coords or type(listname) ~= "string"
+		or type(columns) ~= "number" or type(rows) ~= "number"
+		or columns < 1 or rows < 1 then
+		return false
+	end
+	local index_text = start_index and tostring(start_index) or ""
+	table.insert(fs, string.format(
+		"list[current_player;%s;%s;%d,%d;%s]",
+		listname, coords, columns, rows, index_text
+	))
+	return true
+end
+
+local function slot_tooltip(fs, inv, listname, index, point)
+	if not inv or type(point) ~= "table"
+		or not valid_form_number(point.x)
+		or not valid_form_number(point.y) then
+		return false
+	end
+	local stack = inv:get_stack(listname, index)
+	if not stack or stack:is_empty() then return false end
+	local def = stack:get_definition()
+	local description = (def and def.description) or stack:get_name()
+	local tooltip_text = description .. "\\nCantidad: " .. tostring(stack:get_count()) ..
+		"\\nID: " .. stack:get_name()
+	table.insert(fs, string.format(
+		"tooltip[%.2f,%.2f;1,1;%s;#090e14;#ffffff]",
+		point.x, point.y, esc(tooltip_text)
+	))
+	return true
+end
+
+local function ensure_player_lists
+(player)
 	local inv = player:get_inventory()
 	if not inv then return end
 
@@ -75,67 +137,100 @@ local function ensure_player_lists(player)
 end
 
 local function player_inventory_formspec(player)
+	local L = INVENTORY_LAYOUT
 	local fs = {
-		"formspec_version[6]",
-		"size[12.5,11.55]",
-		"bgcolor[#111923;true]",
-		"listcolors[#263747;#3d566c;#0b1118;#0b1118;#f4f7fb]",
-		"box[0.15,0.15;12.2,11.15;#172330]",
-		"label[0.45,0.35;NEXORA  /  INVENTARIO]",
-		"label[0.35,0.92;ARMADURA]",
-		"label[0.24,1.7;Casco]",
-		"label[0.24,2.75;Peto]",
-		"label[0.24,3.8;Pantalón]",
-		"label[0.24,4.85;Botas]",
-		"list[current_player;armor_head;1.25,1.48;1,1;]",
-		"list[current_player;armor_chest;1.25,2.53;1,1;]",
-		"list[current_player;armor_legs;1.25,3.58;1,1;]",
-		"list[current_player;armor_feet;1.25,4.63;1,1;]",
-		"image[2.65,1.2;2.2,3.025;nexora_player_preview.png]",
-		"label[0.25,5.95;Mano secundaria]",
-		"list[current_player;offhand;1.25,5.7;1,1;]",
-		"label[5.3,0.72;FABRICACIÓN  /  2 x 2]",
-		"list[current_player;craft;5.65,1.35;2,2;]",
-		"label[8.35,2.0;→]",
-		"list[current_player;craftpreview;8.95,1.85;1,1;]",
-		"image_button[10.45,1.35;0.9,0.9;nexora_recipe_book.png;open_recipe_book;]",
+		"formspec_version[4]",
+		string.format("size[%.2f,%.2f]", L.width, L.height),
+		"position[0.5,0.5]",
+		"anchor[0.5,0.5]",
+		"no_prepend[]",
+		"bgcolor[#0b1119;false]",
+		"listcolors[#263b4d;#3c5b73;#0b121a;#090e14;#ffffff]",
+		"style_type[label;textcolor=#e7f0f8]",
+		"style_type[button;textcolor=#ffffff]",
+		"style[open_recipe_book;bgcolor=#218b52;textcolor=#ffffff;border=true]",
+		"box[0.10,0.10;13.20,13.15;#101b26]",
+		"label[0.48,0.38;NEXORA  /  INVENTARIO]",
+		"label[10.55,0.42;SUPERVIVENCIA]",
+		-- Paneles superiores: equipo, referencia del personaje y fabricación.
+		"box[0.38,1.05;2.65,5.72;#1a2a38]",
+		"box[3.18,1.05;2.82,5.72;#1a2a38]",
+		"box[6.18,1.05;6.84,5.72;#1a2a38]",
+		"label[0.68,1.30;EQUIPO]",
+		"label[3.48,1.30;PERSONAJE]",
+		"label[6.55,1.30;FABRICACIÓN  /  2 x 2]",
+		-- Marco de referencia opaco. La imagen PNG es opcional visualmente:
+		-- el panel permanece limpio aunque no se pueda cargar el recurso.
+		"box[3.48,1.95;2.22,4.00;#0a121b]",
+		"box[3.54,2.01;2.10,3.88;#142434]",
+		"image[4.24,3.10;0.70,1.40;nexora_player_preview.png]",
+		"label[3.75,6.12;VISTA DE REFERENCIA]",
+		-- Fabricación 2x2, resultado y acceso verde al recetario.
+		"label[9.92,2.48;RESULTADO]",
+		"label[9.28,3.22;→]",
+		"image_button[11.55,3.02;1.05,1.05;nexora_recipe_book.png;open_recipe_book;]",
 		"tooltip[open_recipe_book;Abrir libro de recetas;#101820;#ffffff]",
-		"label[0.45,6.45;INVENTARIO PRINCIPAL  /  27 ESPACIOS]",
-		"list[current_player;main;0.5,6.8;9,3;9]",
-		"label[0.45,10.0;BARRA RÁPIDA  /  9 ESPACIOS]",
-		"list[current_player;main;0.5,10.3;9,1;]",
+		"label[11.48,4.18;RECETAS]",
+		-- Panel inferior: 27 espacios, separación visible y barra rápida.
+		"box[0.38,6.95;12.64,6.00;#182735]",
+		"label[1.00,7.20;INVENTARIO PRINCIPAL  /  27 ESPACIOS]",
+		"label[1.00,11.43;BARRA RÁPIDA  /  9 ESPACIOS]",
 		"listring[current_player;main]",
 		"listring[current_player;craft]",
 		"listring[current_player;offhand]",
 	}
 
+	local equipment_slots = {
+		{list = "armor_head", label = "CASCO", y = 1.58},
+		{list = "armor_chest", label = "PECHO", y = 2.58},
+		{list = "armor_legs", label = "PIERNAS", y = 3.58},
+		{list = "armor_feet", label = "BOTAS", y = 4.58},
+	}
+	for _, entry in ipairs(equipment_slots) do
+		local point = layout_point(0.68, entry.y)
+		append_inventory_list(fs, entry.list, point, 1, 1)
+		table.insert(fs, string.format("label[1.82,%.2f;%s]", entry.y + 0.34, entry.label))
+	end
+
+	local offhand_point = layout_point(0.68, 5.58)
+	append_inventory_list(fs, "offhand", offhand_point, 1, 1)
+	table.insert(fs, "label[1.82,5.92;MANO SEC.]")
+
+	local craft_point = layout_point(6.62, 2.35)
+	append_inventory_list(fs, "craft", craft_point, 2, 2)
+	local result_point = layout_point(10.12, 3.02)
+	append_inventory_list(fs, "craftpreview", result_point, 1, 1)
+
+	local main_point = layout_point(1.00, 7.62)
+	append_inventory_list(fs, "main", main_point, 9, 3, 9)
+	local hotbar_point = layout_point(1.00, 11.82)
+	append_inventory_list(fs, "main", hotbar_point, 9, 1)
+
 	local inv = player and player:get_inventory()
 	if inv then
-		for i = 1, 4 do
-			local positions = {
-				{x = 1.25, y = 1.48},
-				{x = 1.25, y = 2.53},
-				{x = 1.25, y = 3.58},
-				{x = 1.25, y = 4.63},
-			}
-			slot_tooltip(fs, inv, ({"armor_head", "armor_chest", "armor_legs", "armor_feet"})[i],
-				1, positions[i].x, positions[i].y)
+		for _, entry in ipairs(equipment_slots) do
+			slot_tooltip(fs, inv, entry.list, 1, layout_point(0.68, entry.y))
 		end
-		slot_tooltip(fs, inv, "offhand", 1, 1.25, 5.7)
-		for i = 1, 4 do
-			local col = (i - 1) % 2
-			local row = math.floor((i - 1) / 2)
-			slot_tooltip(fs, inv, "craft", i, 5.65 + col * 1.25, 1.35 + row * 1.25)
+		slot_tooltip(fs, inv, "offhand", 1, offhand_point)
+
+		for index = 1, 4 do
+			local col = (index - 1) % 2
+			local row = math.floor((index - 1) / 2)
+			local point = layout_point(craft_point.x, craft_point.y, col, row, L.slot_step, L.slot_step)
+			slot_tooltip(fs, inv, "craft", index, point)
 		end
-		slot_tooltip(fs, inv, "craftpreview", 1, 8.95, 1.85)
+		slot_tooltip(fs, inv, "craftpreview", 1, result_point)
+
 		for row = 0, 2 do
 			for col = 0, 8 do
 				local index = 10 + row * 9 + col
-				slot_tooltip(fs, inv, "main", index, 0.5 + col * 1.25, 6.8 + row * 1.25)
+				local point = layout_point(main_point.x, main_point.y, col, row, L.slot_step, L.slot_step)
+				slot_tooltip(fs, inv, "main", index, point)
 			end
 		end
 		for col = 0, 8 do
-			slot_tooltip(fs, inv, "main", col + 1, 0.5 + col * 1.25, 10.3)
+			local point = layout_point(hotbar_point.x, hotbar_point.y, col, 0, L.slot_step, 0)
+			slot_tooltip(fs, inv, "main", col + 1, point)
 		end
 	end
 	return table.concat(fs)

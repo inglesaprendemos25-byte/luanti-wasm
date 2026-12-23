@@ -74,6 +74,12 @@ jobs:
           grep -Fq 'inv:set_width("craft", 2)' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'inv:set_width("craft", 3)' games/nexora/mods/nexora_core/crafting_station.lua
           grep -Fq 'Cantidad:' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'formspec_version[4]' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'no_prepend[]' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'local function layout_point' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'MANO SEC.' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'INVENTARIO PRINCIPAL  /  27 ESPACIOS' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'BARRA RÁPIDA  /  9 ESPACIOS' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'ID: ' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'register_on_player_inventory_action' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'local max_width = state.extra_inventory and 3 or 2' games/nexora/mods/nexora_core/inventory_ui.lua
