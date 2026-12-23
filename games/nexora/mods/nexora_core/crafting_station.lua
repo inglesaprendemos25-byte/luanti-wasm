@@ -129,6 +129,22 @@ local function show_table(player, pos)
 	minetest.show_formspec(player:get_player_name(), STATION_FORM, table_formspec(pos, player))
 end
 
+-- Comando de diagnóstico: abre la mesa más cercana si el clic derecho falla.
+minetest.register_chatcommand("mesa", {
+	description = "Abre la mesa NEXORA más cercana (radio de 8 bloques).",
+	func = function(name)
+		local player = minetest.get_player_by_name(name)
+		if not player then return false, "Jugador no disponible." end
+		local nearby = minetest.find_node_near(
+			player:get_pos(), 8, {modname .. ":crafting_table"})
+		if not nearby then
+			return false, "No hay una mesa NEXORA a 8 bloques o menos."
+		end
+		show_table(player, nearby)
+		return true, "Mesa de trabajo NEXORA abierta."
+	end,
+})
+
 minetest.register_node(modname .. ":crafting_table", {
 	description = "Mesa de trabajo NEXORA",
 	tiles = {
@@ -162,7 +178,8 @@ minetest.register_node(modname .. ":crafting_table", {
 	end,
 	allow_metadata_inventory_move = function(pos, from_list, from_index, to_list, to_index, count, player)
 		if from_list == "craftpreview" or to_list == "craftpreview" then return 0 end
-		if to_list == "craft" then return count end
+		-- Permite tanto meter ingredientes en la mesa como sacarlos de vuelta.
+		if from_list == "craft" or to_list == "craft" then return count end
 		return 0
 	end,
 	on_metadata_inventory_put = function(pos, listname, index, stack, player)

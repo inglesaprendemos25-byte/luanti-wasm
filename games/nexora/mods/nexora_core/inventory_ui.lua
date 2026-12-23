@@ -3,6 +3,7 @@
 
 local modname = minetest.get_current_modname() or "nexora_core"
 local BOOK_FORM = modname .. ":recipe_book"
+local PLAYER_FORM = modname .. ":player_inventory"
 local PAGE_SIZE = 20
 local book_state = {}
 
@@ -138,6 +139,15 @@ local function player_inventory_formspec(player)
 		end
 	end
 	return table.concat(fs)
+end
+
+-- Abre el mismo inventario mediante un formulario con nombre propio.
+-- Esto permite comprobar la interfaz aunque la tecla asignada no responda.
+local function open_player_inventory(player)
+	if not player or not player:is_player() then return false end
+	ensure_player_lists(player)
+	minetest.show_formspec(player:get_player_name(), PLAYER_FORM, player_inventory_formspec(player))
+	return true
 end
 
 local function classify_item(item_name)
@@ -411,12 +421,23 @@ end
 
 _G.nexora_ui = {
 	show_recipe_book = show_recipe_book,
+	open_inventory = open_player_inventory,
 	refresh_inventory = function(player)
 		if not player or not player:is_player() then return end
 		ensure_player_lists(player)
 		player:set_inventory_formspec(player_inventory_formspec(player))
 	end,
 }
+
+minetest.register_chatcommand("inventario", {
+	description = "Abre el inventario NEXORA como alternativa a la tecla E.",
+	func = function(name)
+		local player = minetest.get_player_by_name(name)
+		if not player then return false, "Jugador no disponible." end
+		open_player_inventory(player)
+		return true, "Inventario NEXORA abierto."
+	end,
+})
 
 if type(minetest.register_allow_player_inventory_action) == "function" then
 	minetest.register_allow_player_inventory_action(function(player, action, inv, info)
@@ -444,12 +465,14 @@ end
 
 minetest.register_on_player_receive_fields(function(player, formname, fields)
 	local name = player:get_player_name()
-	if formname == "" then
+	if formname == "" or formname == PLAYER_FORM then
 		if fields.open_recipe_book then
-			show_recipe_book(player)
+			show_recipe_book(player, nil, function(current_player)
+				open_player_inventory(current_player)
+			end)
 			return true
 		end
-		return false
+		return formname == PLAYER_FORM
 	end
 	if formname ~= BOOK_FORM then return false end
 	local state = book_state[name] or {

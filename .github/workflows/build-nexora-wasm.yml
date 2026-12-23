@@ -63,6 +63,9 @@ jobs:
           grep -Fq 'keymap_aux1 = SYSTEM_SCANCODE_9' games/nexora/minetest.conf
           grep -Fq "overrideConf('keymap_inventory'" wasmgame/build.sh
           grep -Fq 'set_inventory_formspec' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'register_chatcommand("inventario"' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'register_chatcommand("mesa"' games/nexora/mods/nexora_core/crafting_station.lua
+          grep -Fq 'if from_list == "craft" or to_list == "craft" then return count end' games/nexora/mods/nexora_core/crafting_station.lua
           grep -Fq 'get_all_craft_recipes' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'register_node(modname .. ":crafting_table"' games/nexora/mods/nexora_core/crafting_station.lua
           grep -Fq 'get_craft_result' games/nexora/mods/nexora_core/crafting_station.lua
