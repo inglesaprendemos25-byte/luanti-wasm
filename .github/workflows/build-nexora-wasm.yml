@@ -81,6 +81,12 @@ jobs:
           grep -Fq 'INVENTARIO PRINCIPAL  /  27 ESPACIOS' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'BARRA RÁPIDA  /  9 ESPACIOS' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'ID: ' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'avatar_male' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'avatar_female' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'avatar_duo' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'model[%' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'nexora_preview_female.png' games/nexora/mods/nexora_core/inventory_ui.lua
+          test -s games/nexora/mods/nexora_core/textures/nexora_preview_female.png
           grep -Fq 'register_on_player_inventory_action' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'local max_width = state.extra_inventory and 3 or 2' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'Herramientas/armas' games/nexora/mods/nexora_core/inventory_ui.lua
@@ -121,12 +127,14 @@ jobs:
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/crafting_station.lua' > /tmp/nexora-crafting-station.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/tools.lua' > /tmp/nexora-tools.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/textures/nexora_player_preview.png' > /tmp/nexora-player-preview.png
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/textures/nexora_preview_female.png' > /tmp/nexora-preview-female.png
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/character_model.lua' > /tmp/nexora-character-model.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/models/nexora_char.b3d' > /tmp/nexora-char.b3d
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/textures/nexora_char.png' > /tmp/nexora-char.png
           test -s /tmp/nexora-inventory-ui.lua
           test -s /tmp/nexora-crafting-station.lua
           test -s /tmp/nexora-player-preview.png
+          test -s /tmp/nexora-preview-female.png
           test -s /tmp/nexora-character-model.lua
           test -s /tmp/nexora-char.b3d
           test -s /tmp/nexora-char.png
@@ -282,6 +290,7 @@ jobs:
           grep -Fq 'textures/nexora_tool_pick_stone.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_recipe_book.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_player_preview.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_preview_female.png' /tmp/nexora-pack-contents.txt
           echo "NEXORA HTML bundle and survival systems verified."
 
       - name: Upload NEXORA website artifact

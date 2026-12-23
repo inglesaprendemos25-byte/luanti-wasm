@@ -27,6 +27,31 @@ local function esc(value)
 	return minetest.formspec_escape(tostring(value or ""))
 end
 
+local MODPATH = minetest.get_modpath(modname) or ""
+local FONT_SIZES = {
+	label = 15,
+	button = 13,
+}
+
+local function local_file_exists(relative_path)
+	if MODPATH == "" or type(io) ~= "table" or type(io.open) ~= "function" then
+		return false
+	end
+	local ok, file = pcall(io.open, MODPATH .. "/" .. relative_path, "rb")
+	if not ok or not file then return false end
+	file:close()
+	return true
+end
+
+local function inventory_preview_mode(player)
+	local meta = player and player:get_meta()
+	local mode = meta and meta:get_string("nexora_inventory_preview_mode") or ""
+	if mode == "male" or mode == "female" or mode == "duo" then
+		return mode
+	end
+	return "duo"
+end
+
 local INVENTORY_LAYOUT = {
 	width = 13.4,
 	height = 13.35,
@@ -144,8 +169,13 @@ end
 local function player_inventory_formspec(player)
 	local L = INVENTORY_LAYOUT
 	local left_slot_x = L.margin + 0.30
-	local equipment_label_x = left_slot_x + 1.14
+	local equipment_label_x = left_slot_x + 1.12
 	local inventory_x = L.margin + 0.62
+	local preview_mode = inventory_preview_mode(player)
+	local male_model_available = local_file_exists("models/nexora_char.b3d")
+		and local_file_exists("textures/nexora_char.png")
+	local female_preview_available = local_file_exists("textures/nexora_preview_female.png")
+	local fallback_preview_available = local_file_exists("textures/nexora_player_preview.png")
 	local fs = {
 		"formspec_version[4]",
 		string.format("size[%.2f,%.2f]", L.width, L.height),
@@ -154,32 +184,33 @@ local function player_inventory_formspec(player)
 		"no_prepend[]",
 		"bgcolor[#0b1119;false]",
 		"listcolors[#263b4d;#3c5b73;#0b121a;#090e14;#ffffff]",
-		"style_type[label;textcolor=#e7f0f8]",
-		"style_type[button;textcolor=#ffffff]",
+		string.format("style_type[label;font_size=%d;textcolor=#e7f0f8]", FONT_SIZES.label),
+		string.format("style_type[button;font_size=%d;textcolor=#ffffff]", FONT_SIZES.button),
 		"style[open_recipe_book;bgcolor=#218b52;textcolor=#ffffff;border=true]",
 		"box[0.10,0.10;13.20,13.15;#101b26]",
 		"label[0.48,0.38;NEXORA  /  INVENTARIO]",
-		"label[10.55,0.42;SUPERVIVENCIA]",
-		-- Paneles superiores: equipo, referencia del personaje y fabricación.
+		-- El encabezado superior se desplaza a la izquierda para que no toque el borde.
+		"label[9.95,0.42;SUPERVIVENCIA]",
+		-- Paneles superiores: equipo, personajes y fabricación.
 		"box[0.38,1.05;2.65,5.72;#1a2a38]",
 		"box[3.18,1.05;2.82,5.72;#1a2a38]",
 		"box[6.18,1.05;6.84,5.72;#1a2a38]",
 		"label[0.68,1.30;EQUIPO]",
 		"label[3.48,1.30;PERSONAJE]",
 		"label[6.55,1.30;FABRICACIÓN  /  2 x 2]",
-		-- Marco de referencia opaco. La imagen PNG es opcional visualmente:
-		-- el panel permanece limpio aunque no se pueda cargar el recurso.
-		"box[3.48,1.95;2.22,4.00;#0a121b]",
-		"box[3.54,2.01;2.10,3.88;#142434]",
-		"image[4.24,3.10;0.70,1.40;nexora_player_preview.png]",
-		"label[3.75,6.12;VISTA DE REFERENCIA]",
-		-- Fabricación 2x2, resultado y acceso verde al recetario.
-		"label[9.92,2.48;RESULTADO]",
+		"box[3.36,1.90;2.46,3.44;#0a121b]",
+		"box[3.43,1.97;2.32,3.30;#142434]",
+		"label[3.78,5.43;VISTA PREVIA]",
+		"style[avatar_male;bgcolor=" .. (preview_mode == "male" and "#238b55" or "#293d50") .. ";textcolor=#ffffff;border=true]",
+		"style[avatar_female;bgcolor=" .. (preview_mode == "female" and "#238b55" or "#293d50") .. ";textcolor=#ffffff;border=true]",
+		"style[avatar_duo;bgcolor=" .. (preview_mode == "duo" and "#238b55" or "#293d50") .. ";textcolor=#ffffff;border=true]",
+		-- Fabricación 2x2, resultado centrado y acceso al libro de recetas.
+		"label[9.87,2.43;RESULTADO]",
 		"label[9.28,3.22;→]",
 		"image_button[11.55,3.02;1.05,1.05;nexora_recipe_book.png;open_recipe_book;]",
 		"tooltip[open_recipe_book;Abrir libro de recetas;#101820;#ffffff]",
-		"label[11.48,4.18;RECETAS]",
-		-- Panel inferior: 27 espacios, separación visible y barra rápida.
+		"label[11.62,4.18;RECETAS]",
+		-- Panel inferior: 27 espacios, separación y barra rápida.
 		"box[0.38,6.95;12.64,6.00;#182735]",
 		"label[1.00,7.20;INVENTARIO PRINCIPAL  /  27 ESPACIOS]",
 		"label[1.00,11.43;BARRA RÁPIDA  /  9 ESPACIOS]",
@@ -187,6 +218,71 @@ local function player_inventory_formspec(player)
 		"listring[current_player;craft]",
 		"listring[current_player;offhand]",
 	}
+
+	local function add_male_preview(x, y, width, height, element_name)
+		local point = layout_point(x, y)
+		local coords = point_text(point)
+		if not coords or not valid_form_number(width) or not valid_form_number(height) then
+			return false
+		end
+		if male_model_available then
+			table.insert(fs, string.format(
+				"model[%s;%.2f,%.2f;%s;models/nexora_char.b3d;nexora_char.png;0,0;false;false]",
+				coords, width, height, element_name
+			))
+			return true
+		end
+		if fallback_preview_available then
+			table.insert(fs, string.format(
+				"image[%s;%.2f,%.2f;nexora_player_preview.png]",
+				coords, width, height
+			))
+			return true
+		end
+		table.insert(fs, "label[3.70,3.20;MODELO NO DISPONIBLE]")
+		return false
+	end
+
+	local function add_female_preview(x, y, width, height)
+		local point = layout_point(x, y)
+		local coords = point_text(point)
+		if not coords or not valid_form_number(width) or not valid_form_number(height) then
+			return false
+		end
+		local image_name
+		if female_preview_available then
+			image_name = "nexora_preview_female.png"
+		elseif fallback_preview_available then
+			image_name = "nexora_player_preview.png"
+		else
+			return false
+		end
+		table.insert(fs, string.format(
+			"image[%s;%.2f,%.2f;%s]",
+			coords, width, height, image_name
+		))
+		return true
+	end
+
+	-- El B3D original se muestra como modelo real; la chica usa su retrato oficial
+	-- hasta disponer de una conversión GLB/mesh sin extensiones no verificadas.
+	if preview_mode == "male" then
+		add_male_preview(3.75, 1.98, 1.50, 3.20, "preview_male")
+		table.insert(fs, "label[3.88,5.02;CHICO NEXORA]")
+	elseif preview_mode == "female" then
+		add_female_preview(4.03, 1.98, 1.26, 2.75)
+		table.insert(fs, "label[3.85,5.02;CHICA NEXORA]")
+	else
+		add_male_preview(3.30, 2.02, 1.12, 2.75, "preview_male_duo")
+		add_female_preview(4.55, 2.02, 1.22, 2.75)
+		table.insert(fs, "label[3.40,5.02;CHICO]")
+		table.insert(fs, "label[4.82,5.02;CHICA]")
+	end
+
+	-- Selector visual persistente: solo cambia la vista previa, no el modelo del jugador.
+	table.insert(fs, "button[3.28,5.86;0.82,0.58;avatar_male;CHICO]")
+	table.insert(fs, "button[4.22,5.86;0.82,0.58;avatar_female;CHICA]")
+	table.insert(fs, "button[5.16,5.86;0.82,0.58;avatar_duo;DUO]")
 
 	local equipment_slots = {
 		{list = "armor_head", label = "CASCO", y = 1.58},
@@ -197,7 +293,9 @@ local function player_inventory_formspec(player)
 	for _, entry in ipairs(equipment_slots) do
 		local point = layout_point(left_slot_x, entry.y)
 		append_inventory_list(fs, entry.list, point, 1, 1)
-		table.insert(fs, string.format("label[%.2f,%.2f;%s]", equipment_label_x, entry.y + 0.34, entry.label))
+		table.insert(fs, string.format(
+			"label[%.2f,%.2f;%s]", equipment_label_x, entry.y + 0.34, entry.label
+		))
 	end
 
 	local offhand_point = layout_point(left_slot_x, 5.58)
@@ -243,7 +341,6 @@ local function player_inventory_formspec(player)
 	end
 	return table.concat(fs)
 end
-
 -- Abre el mismo inventario mediante un formulario con nombre propio.
 -- Esto permite comprobar la interfaz aunque la tecla asignada no responda.
 local function open_player_inventory(player)
@@ -569,6 +666,19 @@ end
 minetest.register_on_player_receive_fields(function(player, formname, fields)
 	local name = player:get_player_name()
 	if formname == "" or formname == PLAYER_FORM then
+		local preview_mode
+		if fields.avatar_male then
+			preview_mode = "male"
+		elseif fields.avatar_female then
+			preview_mode = "female"
+		elseif fields.avatar_duo then
+			preview_mode = "duo"
+		end
+		if preview_mode then
+			player:get_meta():set_string("nexora_inventory_preview_mode", preview_mode)
+			open_player_inventory(player)
+			return true
+		end
 		if fields.open_recipe_book then
 			show_recipe_book(player, nil, function(current_player)
 				open_player_inventory(current_player)
