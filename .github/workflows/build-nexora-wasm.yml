@@ -59,6 +59,9 @@ jobs:
           fi
           test "$(grep -o 'oddly_breakable_by_hand' games/nexora/mods/nexora_core/nodes.lua | wc -l)" -eq 1
           grep -Fq 'groups = {choppy = 2, oddly_breakable_by_hand = 2, tree = 1}' games/nexora/mods/nexora_core/nodes.lua
+          grep -Fq 'keymap_inventory = SYSTEM_SCANCODE_8|SYSTEM_SCANCODE_12' games/nexora/minetest.conf
+          grep -Fq 'keymap_aux1 = SYSTEM_SCANCODE_9' games/nexora/minetest.conf
+          grep -Fq "overrideConf('keymap_inventory'" wasmgame/build.sh
           grep -Fq 'set_inventory_formspec' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'get_all_craft_recipes' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'register_node(modname .. ":crafting_table"' games/nexora/mods/nexora_core/crafting_station.lua
