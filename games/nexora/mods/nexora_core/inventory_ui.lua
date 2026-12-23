@@ -32,7 +32,8 @@ local INVENTORY_LAYOUT = {
 	height = 13.35,
 	margin = 0.38,
 	gap = 0.18,
-	slot_step = 1.25,
+	slot_gap = 0.25,
+	slot_size = 1.0,
 }
 
 local function valid_form_number(value)
@@ -56,6 +57,11 @@ local function layout_point(x, y, col, row, step_x, step_y)
 	local point = {x = x + col * step_x, y = y + row * step_y}
 	if not valid_form_number(point.x) or not valid_form_number(point.y) then return nil end
 	return point
+end
+
+local function grid_point(x, y, col, row)
+	local step = INVENTORY_LAYOUT.slot_size + INVENTORY_LAYOUT.slot_gap
+	return layout_point(x, y, col, row, step, step)
 end
 
 local function point_text(point)
@@ -101,8 +107,7 @@ local function slot_tooltip(fs, inv, listname, index, point)
 	return true
 end
 
-local function ensure_player_lists
-(player)
+local function ensure_player_lists(player)
 	local inv = player:get_inventory()
 	if not inv then return end
 
@@ -192,7 +197,7 @@ local function player_inventory_formspec(player)
 	for _, entry in ipairs(equipment_slots) do
 		local point = layout_point(left_slot_x, entry.y)
 		append_inventory_list(fs, entry.list, point, 1, 1)
-		table.insert(fs, string.format(string.format("label[%.2f,%.2f;%s]", equipment_label_x, entry.y + 0.34, entry.label))
+		table.insert(fs, string.format("label[%.2f,%.2f;%s]", equipment_label_x, entry.y + 0.34, entry.label))
 	end
 
 	local offhand_point = layout_point(left_slot_x, 5.58)
@@ -219,7 +224,7 @@ local function player_inventory_formspec(player)
 		for index = 1, 4 do
 			local col = (index - 1) % 2
 			local row = math.floor((index - 1) / 2)
-			local point = layout_point(craft_point.x, craft_point.y, col, row, L.slot_step, L.slot_step)
+			local point = grid_point(craft_point.x, craft_point.y, col, row)
 			slot_tooltip(fs, inv, "craft", index, point)
 		end
 		slot_tooltip(fs, inv, "craftpreview", 1, result_point)
@@ -227,12 +232,12 @@ local function player_inventory_formspec(player)
 		for row = 0, 2 do
 			for col = 0, 8 do
 				local index = 10 + row * 9 + col
-				local point = layout_point(main_point.x, main_point.y, col, row, L.slot_step, L.slot_step)
+				local point = grid_point(main_point.x, main_point.y, col, row)
 				slot_tooltip(fs, inv, "main", index, point)
 			end
 		end
 		for col = 0, 8 do
-			local point = layout_point(hotbar_point.x, hotbar_point.y, col, 0, L.slot_step, 0)
+			local point = grid_point(hotbar_point.x, hotbar_point.y, col, 0)
 			slot_tooltip(fs, inv, "main", col + 1, point)
 		end
 	end
