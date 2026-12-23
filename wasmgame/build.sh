@@ -197,6 +197,30 @@ else
   rm -f "$character_model_path.tmp" "$character_model_path"
   echo "AVISO: el archivo GLB está dañado o ausente; se omitirá el modelo animado en esta versión." >&2
 fi
+# Recuperar el personaje B3D del ZIP original de NEXORA y validar su archivo.
+character_b3d_xz="$nexora_dir/assets/nexora_char.b3d.xz"
+character_b3d_dir="$nexora_dir/mods/nexora_core/models"
+character_b3d_path="$character_b3d_dir/nexora_char.b3d"
+if [ ! -s "$character_b3d_xz" ] || ! xz -t "$character_b3d_xz" 2>/dev/null; then
+  echo "Falta o está dañado el modelo B3D de NEXORA." >&2
+  exit 1
+fi
+mkdir -p "$character_b3d_dir"
+if ! xz -dc "$character_b3d_xz" > "$character_b3d_path.tmp"; then
+  rm -f "$character_b3d_path.tmp"
+  exit 1
+fi
+python3 - "$character_b3d_path.tmp" <<'PYB3D'
+import pathlib
+import sys
+
+data = pathlib.Path(sys.argv[1]).read_bytes()
+if len(data) < 16 or data[:4] != b"BB3D":
+    raise SystemExit("El modelo B3D de NEXORA no tiene un encabezado válido.")
+print("NEXORA: modelo B3D validado.")
+PYB3D
+mv "$character_b3d_path.tmp" "$character_b3d_path"
+test -s "$nexora_dir/mods/nexora_core/textures/nexora_char.png"
 test -s "$nexora_dir/mods/nexora_core/textures/nexora_core_classic_atlas.png"
 
 # Montar y extraer el catálogo maestro: 143 texturas PNG nativas de 16x16.

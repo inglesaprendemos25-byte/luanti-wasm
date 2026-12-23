@@ -43,6 +43,8 @@ jobs:
           test -s /tmp/nexora-hud-assets/nexora_hud_effect_empty.png
           test -s /tmp/nexora-hud-assets/nexora_hud_temperature_gradient.png
           find games/nexora/mods/nexora_core -type f -name '*.lua' -print0 | xargs -0 -r -n1 luac5.1 -p
+          test -s games/nexora/assets/nexora_char.b3d.xz
+          test -s games/nexora/mods/nexora_core/textures/nexora_char.png
           grep -Fq 'description = "Pico de madera NEXORA"' games/nexora/mods/nexora_core/tools.lua
           grep -Fq 'output = modname .. ":pick_wood"' games/nexora/mods/nexora_core/crafting.lua
           grep -Fq 'groups = {cracky = 3}' games/nexora/mods/nexora_core/nodes.lua
@@ -113,9 +115,29 @@ jobs:
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/crafting_station.lua' > /tmp/nexora-crafting-station.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/tools.lua' > /tmp/nexora-tools.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/textures/nexora_player_preview.png' > /tmp/nexora-player-preview.png
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/character_model.lua' > /tmp/nexora-character-model.lua
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/models/nexora_char.b3d' > /tmp/nexora-char.b3d
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/textures/nexora_char.png' > /tmp/nexora-char.png
           test -s /tmp/nexora-inventory-ui.lua
           test -s /tmp/nexora-crafting-station.lua
           test -s /tmp/nexora-player-preview.png
+          test -s /tmp/nexora-character-model.lua
+          test -s /tmp/nexora-char.b3d
+          test -s /tmp/nexora-char.png
+          grep -Fq 'models/nexora_char.b3d' /tmp/nexora-character-model.lua
+          grep -Fq 'textures/nexora_char.png' /tmp/nexora-character-model.lua
+          python3 - <<'PYCHAR'
+          import pathlib
+          model = pathlib.Path('/tmp/nexora-char.b3d').read_bytes()
+          texture = pathlib.Path('/tmp/nexora-char.png').read_bytes()
+          if len(model) < 16 or model[:4] != b'BB3D':
+              raise SystemExit('El modelo B3D no se incluyó correctamente en nexora.pack.')
+          if texture[:8] != bytes.fromhex('89504e470d0a1a0a'):
+              raise SystemExit('La textura del personaje no es un PNG válido.')
+          if int.from_bytes(texture[16:20], 'big') != 128 or int.from_bytes(texture[20:24], 'big') != 128:
+              raise SystemExit('La textura del personaje debe medir 128x128.')
+          print('Personaje B3D y textura comprobados dentro del paquete NEXORA.')
+          PYCHAR
           python3 -c "import pathlib; assert pathlib.Path('/tmp/nexora-player-preview.png').read_bytes().startswith(bytes.fromhex('89504e470d0a1a0a'))"
           grep -Fq 'nexora_recipe_book.png' /tmp/nexora-inventory-ui.lua
           grep -Fq 'nexora_tool_pick_wood.png' /tmp/nexora-tools.lua
