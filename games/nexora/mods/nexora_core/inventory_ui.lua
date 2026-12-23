@@ -7,11 +7,11 @@ local PAGE_SIZE = 20
 local book_state = {}
 
 local categories = {
-	{ id = "all", label = "Todo" },
-	{ id = "tools", label = "Herr." },
-	{ id = "blocks", label = "Bloques" },
-	{ id = "food", label = "Comida / varios" },
-	{ id = "mechanisms", label = "Mec." },
+	{ id = "all", label = "Todo", width = 1.10 },
+	{ id = "tools", label = "Herramientas/armas", width = 2.65 },
+	{ id = "blocks", label = "Bloques", width = 1.55 },
+	{ id = "food", label = "Comida/varios", width = 2.15 },
+	{ id = "mechanisms", label = "Mecanismos", width = 2.00 },
 }
 
 local equipment_groups = {
@@ -37,21 +37,6 @@ local function slot_tooltip(fs, inv, listname, index, x, y)
 	table.insert(fs, "tooltip[" .. string.format("%.2f", x) .. "," ..
 		string.format("%.2f", y) .. ";1,1;" .. esc(text) ..
 		";#090e14;#ffffff]")
-end
-
-local function inventory_signature(player)
-	local inv = player:get_inventory()
-	if not inv then return "" end
-	local parts = {}
-	local lists = {"main", "craft", "craftpreview", "armor_head",
-		"armor_chest", "armor_legs", "armor_feet", "offhand"}
-	for _, listname in ipairs(lists) do
-		table.insert(parts, listname)
-		for _, stack in ipairs(inv:get_list(listname) or {}) do
-			table.insert(parts, stack:to_string())
-		end
-	end
-	return table.concat(parts, "|")
 end
 
 local function ensure_player_lists(player)
@@ -173,10 +158,14 @@ local function classify_item(item_name)
 	return "food"
 end
 
-local function first_normal_recipe(item_name)
+local function first_normal_recipe(item_name, max_width)
 	if type(minetest.get_all_craft_recipes) ~= "function" then return nil end
+	max_width = max_width or 2
 	for _, recipe in ipairs(minetest.get_all_craft_recipes(item_name) or {}) do
-		if recipe.method == "normal" then return recipe end
+		local recipe_width = tonumber(recipe.width) or 0
+		if recipe.method == "normal" and (recipe_width == 0 or recipe_width <= max_width) then
+			return recipe
+		end
 	end
 	return nil
 end
@@ -240,8 +229,10 @@ end
 local function build_catalog(player, state)
 	local entries = {}
 	local stock = inventory_counts(player, state.extra_inventory)
+	-- Sin mesa se usa la cuadrícula 2x2 del inventario; con mesa, la 3x3.
+	local max_width = state.extra_inventory and 3 or 2
 	for item_name, def in pairs(minetest.registered_items) do
-		local recipe = first_normal_recipe(item_name)
+		local recipe = first_normal_recipe(item_name, max_width)
 		if recipe then
 			local category = classify_item(item_name)
 			local query = string.lower(state.query or "")
@@ -336,8 +327,9 @@ local function render_recipe_book(player, state)
 			";bgcolor=" .. (state.category == category.id and "#2c8754" or "#2a3a49") ..
 			";textcolor=#ffffff]")
 		table.insert(fs, "button[" .. string.format("%.2f", tab_x) ..
-			",2.0;1.3,0.62;cat_" .. category.id .. ";" .. esc(category.label) .. "]")
-		tab_x = tab_x + 1.33
+			",2.0;" .. string.format("%.2f", category.width) ..
+			",0.62;cat_" .. category.id .. ";" .. esc(category.label) .. "]")
+		tab_x = tab_x + category.width + 0.14
 	end
 	table.insert(fs, "box[0.35,2.75;6.35,6.15;#202f3d]")
 	table.insert(fs, "label[0.55,2.86;RECETAS  /  " .. tostring(#entries) .. "]")
@@ -491,24 +483,20 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	return true
 end)
 
-local inventory_snapshots = {}
-local snapshot_timer = 0
-
-minetest.register_globalstep(function(dtime)
-	snapshot_timer = snapshot_timer + dtime
-	if snapshot_timer < 0.4 then return end
-	snapshot_timer = 0
-	for _, player in ipairs(minetest.get_connected_players()) do
+-- Refresca el formspec predeterminado solo después de cambios reales de inventario.
+-- Evita reconstruir la pantalla cada fracción de segundo mientras el jugador juega.
+if type(minetest.register_on_player_inventory_action) == "function" then
+	minetest.register_on_player_inventory_action(function(player)
+		if not player or not player:is_player() then return end
 		local name = player:get_player_name()
-		local signature = inventory_signature(player)
-		if inventory_snapshots[name] ~= signature then
-			inventory_snapshots[name] = signature
-			if _G.nexora_ui and _G.nexora_ui.refresh_inventory then
-				_G.nexora_ui.refresh_inventory(player)
+		minetest.after(0.05, function()
+			local current = minetest.get_player_by_name(name)
+			if current and _G.nexora_ui and _G.nexora_ui.refresh_inventory then
+				_G.nexora_ui.refresh_inventory(current)
 			end
-		end
-	end
-end)
+		end)
+	end)
+end
 
 minetest.register_on_joinplayer(function(player)
 	ensure_player_lists(player)
@@ -518,15 +506,12 @@ minetest.register_on_joinplayer(function(player)
 		if current and type(current.set_inventory_formspec) == "function" then
 			ensure_player_lists(current)
 			current:set_inventory_formspec(player_inventory_formspec(current))
-			inventory_snapshots[name] = inventory_signature(current)
 		end
 	end)
 end)
 
 minetest.register_on_leaveplayer(function(player)
-	local name = player:get_player_name()
-	book_state[name] = nil
-	inventory_snapshots[name] = nil
+	book_state[player:get_player_name()] = nil
 end)
 
 minetest.log("action", "[NEXORA] Inventario 2x2, equipo, vista previa y libro de recetas cargados.")

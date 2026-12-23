@@ -88,7 +88,7 @@ local function table_formspec(pos, player)
 		"list[" .. node_inv .. ";craft;4.5,1.3;3,3;]",
 		"label[8.45,2.35;→]",
 		"list[" .. node_inv .. ";craftpreview;9.0,2.1;1,1;]",
-		"image_button[10.45,1.25;0.9,0.9;nexora_recipe_book.png;open_recipe_book;]",
+		"image_button[0.65,1.35;0.95,0.95;nexora_recipe_book.png;open_recipe_book;]",
 		"tooltip[open_recipe_book;Abrir libro de recetas;#101820;#ffffff]",
 		"label[0.45,5.65;INVENTARIO PRINCIPAL  /  27 ESPACIOS]",
 		"list[current_player;main;0.5,5.98;9,3;9]",
