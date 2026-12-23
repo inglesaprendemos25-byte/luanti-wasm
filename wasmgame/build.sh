@@ -395,9 +395,7 @@ needle = "const proxy = PROXIES[proxyIndex][0];\n              wipePage();"
 replacement = (
     "const proxy = PROXIES[proxyIndex][0];\n"
     "              args.gameid = 'nexora';\n"
-    "              mtl.overrideConf('menu_last_game', 'nexora');
-          mtl.overrideConf('keymap_inventory', 'SYSTEM_SCANCODE_8|SYSTEM_SCANCODE_12');
-          mtl.overrideConf('keymap_aux1', 'SYSTEM_SCANCODE_9');\n"
+    "              mtl.overrideConf('menu_last_game', 'nexora');\n"
     "              wipePage();"
 )
 if needle not in html:
@@ -419,7 +417,10 @@ if needle not in html:
 html = html.replace(
     needle,
     needle + "\n          mtl.setPacksDir('engine/packs/releases/" + release_id + "', false);" +
-    "\n          mtl.overrideConf('menu_last_game', 'nexora');\n          mtl.addPack('nexora');",
+    "\n          mtl.overrideConf('menu_last_game', 'nexora');" +
+    "\n          mtl.overrideConf('keymap_inventory', 'SYSTEM_SCANCODE_8|SYSTEM_SCANCODE_12');" +
+    "\n          mtl.overrideConf('keymap_aux1', 'SYSTEM_SCANCODE_9');" +
+    "\n          mtl.addPack('nexora');",
     1
 )
 
