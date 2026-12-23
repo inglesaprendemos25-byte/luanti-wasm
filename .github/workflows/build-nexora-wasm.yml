@@ -61,7 +61,7 @@ jobs:
           fi
           test "$(grep -o 'oddly_breakable_by_hand' games/nexora/mods/nexora_core/nodes.lua | wc -l)" -eq 1
           grep -Fq 'groups = {choppy = 2, oddly_breakable_by_hand = 2, tree = 1}' games/nexora/mods/nexora_core/nodes.lua
-          grep -Fq 'keymap_inventory = SYSTEM_SCANCODE_8|SYSTEM_SCANCODE_12' games/nexora/minetest.conf
+          grep -Fq 'keymap_inventory = SYSTEM_SCANCODE_8|SYSTEM_SCANCODE_12|SYSTEM_SCANCODE_19' games/nexora/minetest.conf
           grep -Fq 'keymap_aux1 = SYSTEM_SCANCODE_9' games/nexora/minetest.conf
           grep -Fq "overrideConf('keymap_inventory'" wasmgame/build.sh
           grep -Fq 'set_inventory_formspec' games/nexora/mods/nexora_core/inventory_ui.lua
@@ -138,7 +138,12 @@ jobs:
           test -s /tmp/nexora-character-model.lua
           test -s /tmp/nexora-char.b3d
           test -s /tmp/nexora-char.png
-          grep -Fq 'models/nexora_char.b3d' /tmp/nexora-character-model.lua
+          grep -Fq 'local MODEL = "nexora_char.b3d"' /tmp/nexora-character-model.lua
+          grep -Fq 'nexora_char.b3d;nexora_char.png' /tmp/nexora-inventory-ui.lua
+          if grep -Fq 'models/nexora_char.b3d' /tmp/nexora-character-model.lua /tmp/nexora-inventory-ui.lua; then
+            echo "ERROR: mesh debe referenciarse por el nombre del archivo, no anteponiendo models/." >&2
+            exit 1
+          fi
           grep -Fq 'textures/nexora_char.png' /tmp/nexora-character-model.lua
           python3 - <<'PYCHAR'
           import pathlib

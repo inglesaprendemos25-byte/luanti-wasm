@@ -2,7 +2,7 @@
 -- El modelo contiene seis animaciones por rangos de fotogramas, a 30 FPS.
 -- Este controlador solo cambia la apariencia y las animaciones del jugador.
 
-local MODEL = "models/nexora_char.b3d"
+local MODEL = "nexora_char.b3d"
 local TEXTURE = "textures/nexora_char.png"
 local ANIMATION_SPEED = 30
 local UPDATE_INTERVAL = 0.12

@@ -442,7 +442,7 @@ html = html.replace(
     needle,
     needle + "\n          mtl.setPacksDir('engine/packs/releases/" + release_id + "', false);" +
     "\n          mtl.overrideConf('menu_last_game', 'nexora');" +
-    "\n          mtl.overrideConf('keymap_inventory', 'SYSTEM_SCANCODE_8|SYSTEM_SCANCODE_12');" +
+    "\n          mtl.overrideConf('keymap_inventory', 'SYSTEM_SCANCODE_8|SYSTEM_SCANCODE_12|SYSTEM_SCANCODE_19');" +
     "\n          mtl.overrideConf('keymap_aux1', 'SYSTEM_SCANCODE_9');" +
     "\n          mtl.addPack('nexora');",
     1
