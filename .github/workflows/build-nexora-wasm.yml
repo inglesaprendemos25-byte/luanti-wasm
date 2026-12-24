@@ -88,9 +88,17 @@ jobs:
           grep -Fq 'nexora_preview_female.png' games/nexora/mods/nexora_core/inventory_ui.lua
           test -s games/nexora/mods/nexora_core/textures/nexora_preview_female.png
           grep -Fq 'register_on_player_inventory_action' games/nexora/mods/nexora_core/inventory_ui.lua
-          grep -Fq 'local max_width = state.extra_inventory and 3 or 2' games/nexora/mods/nexora_core/inventory_ui.lua
-          grep -Fq 'Herramientas/armas' games/nexora/mods/nexora_core/inventory_ui.lua
-          grep -Fq 'Comida/varios' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'local catalog = _G.nexora_crafting_catalog or {}' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'label = "Materiales"' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'has_crafting_table' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq '_G.nexora_crafting_catalog = {' games/nexora/mods/nexora_core/crafting.lua
+          grep -Fq 'output = modname .. ":sword_stone"' games/nexora/mods/nexora_core/crafting.lua
+          grep -Fq 'modname .. ":cobblestone"' games/nexora/mods/nexora_core/nodes.lua
+          grep -Fq 'register_tool(modname .. ":sword_stone"' games/nexora/mods/nexora_core/tools.lua
+          if grep -Fq 'canteen_empty' games/nexora/mods/nexora_core/crafting.lua; then
+            echo "ERROR: El crafteo no debe incluir recetas fuera de la lista autorizada." >&2
+            exit 1
+          fi
           grep -Fq 'station_slot_tooltip' games/nexora/mods/nexora_core/crafting_station.lua
           grep -Fq 'image_button[0.65,1.35;0.95,0.95;nexora_recipe_book.png;open_recipe_book;]' games/nexora/mods/nexora_core/crafting_station.lua
 
@@ -126,6 +134,9 @@ jobs:
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/inventory_ui.lua' > /tmp/nexora-inventory-ui.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/crafting_station.lua' > /tmp/nexora-crafting-station.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/tools.lua' > /tmp/nexora-tools.lua
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/crafting.lua' > /tmp/nexora-crafting.lua
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/textures/nexora_cobblestone.png' > /tmp/nexora-cobblestone.png
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/textures/nexora_tool_sword_stone.png' > /tmp/nexora-sword-stone.png
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/textures/nexora_player_preview.png' > /tmp/nexora-player-preview.png
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/textures/nexora_preview_female.png' > /tmp/nexora-preview-female.png
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/character_model.lua' > /tmp/nexora-character-model.lua
@@ -138,6 +149,12 @@ jobs:
           test -s /tmp/nexora-character-model.lua
           test -s /tmp/nexora-char.b3d
           test -s /tmp/nexora-char.png
+          test -s /tmp/nexora-crafting.lua
+          test -s /tmp/nexora-cobblestone.png
+          test -s /tmp/nexora-sword-stone.png
+          grep -Fq '_G.nexora_crafting_catalog = {' /tmp/nexora-crafting.lua
+          grep -Fq 'nexora_core:cobblestone' /tmp/nexora-nodes.lua
+          grep -Fq 'register_tool(modname .. ":sword_stone"' /tmp/nexora-tools.lua
           grep -Fq 'local MODEL = "nexora_char.b3d"' /tmp/nexora-character-model.lua
           grep -Fq 'nexora_char.b3d;nexora_char.png' /tmp/nexora-inventory-ui.lua
           if grep -Fq 'models/nexora_char.b3d' /tmp/nexora-character-model.lua /tmp/nexora-inventory-ui.lua; then
@@ -158,6 +175,16 @@ jobs:
           print('Personaje B3D y textura comprobados dentro del paquete NEXORA.')
           PYCHAR
           python3 -c "import pathlib; assert pathlib.Path('/tmp/nexora-player-preview.png').read_bytes().startswith(bytes.fromhex('89504e470d0a1a0a'))"
+          python3 - <<'PYCRAFT'
+          import pathlib, struct
+          for name in ('/tmp/nexora-cobblestone.png', '/tmp/nexora-sword-stone.png'):
+              data = pathlib.Path(name).read_bytes()
+              if data[:8] != bytes.fromhex('89504e470d0a1a0a'):
+                  raise SystemExit(f'{name}: PNG inválido')
+              if struct.unpack('>II', data[16:24]) != (16, 16):
+                  raise SystemExit(f'{name}: la textura debe medir 16x16')
+          print('Texturas de adoquín y espada verificadas.')
+          PYCRAFT
           grep -Fq 'nexora_recipe_book.png' /tmp/nexora-inventory-ui.lua
           grep -Fq 'nexora_tool_pick_wood.png' /tmp/nexora-tools.lua
           grep -Fq 'nexora_tool_pick_stone.png' /tmp/nexora-tools.lua
