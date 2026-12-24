@@ -1,91 +1,105 @@
--- games/nexora/mods/nexora_core/crafting.lua
+-- NEXORA CORE: recetas verificadas y lista blanca del libro de recetas.
+-- UI, spawn natural y resultados de crafteo se mantienen como categorías distintas.
 local modname = minetest.get_current_modname() or "nexora_core"
 
 minetest.register_craftitem(modname .. ":planks", {
-	description = "Tablas NEXORA",
-	inventory_image = "nexora_wood_top.png"
+	description = "Tablones NEXORA",
+	inventory_image = "nexora_wood_top.png",
+	groups = {wood = 1},
 })
 
 minetest.register_craftitem(modname .. ":stick", {
 	description = "Palo NEXORA",
-	inventory_image = "nexora_wood_side.png"
+	inventory_image = "nexora_wood_side.png",
 })
 
--- 1 tronco de madera -> 4 tablas
+-- 1 tronco natural -> 4 tablones. Cabe en el inventario 2x2.
 minetest.register_craft({
 	output = modname .. ":planks 4",
 	recipe = {
-		{modname .. ":wood"}
-	}
+		{modname .. ":wood"},
+	},
 })
 
--- 2 tablas en vertical -> 4 palos
+-- 2 tablones en vertical -> 4 palos. Inventario 2x2.
 minetest.register_craft({
 	output = modname .. ":stick 4",
 	recipe = {
 		{modname .. ":planks"},
-		{modname .. ":planks"}
-	}
+		{modname .. ":planks"},
+	},
 })
 
--- Progresion inicial: 3 tablas + 2 palos -> pico de madera.
+-- 4 tablones -> 1 bloque de mesa de trabajo. Inventario 2x2.
+minetest.register_craft({
+	output = modname .. ":crafting_table",
+	recipe = {
+		{modname .. ":planks", modname .. ":planks"},
+		{modname .. ":planks", modname .. ":planks"},
+	},
+})
+
+-- Pico de madera: 3 tablones + 2 palos. Mesa 3x3.
 minetest.register_craft({
 	output = modname .. ":pick_wood",
 	recipe = {
 		{modname .. ":planks", modname .. ":planks", modname .. ":planks"},
 		{"", modname .. ":stick", ""},
-		{"", modname .. ":stick", ""}
-	}
+		{"", modname .. ":stick", ""},
+	},
 })
 
--- Receta del pico de piedra
+-- Pico de piedra: 3 adoquines + 2 palos. Mesa 3x3.
 minetest.register_craft({
 	output = modname .. ":pick_stone",
 	recipe = {
-		{modname .. ":stone", modname .. ":stone", modname .. ":stone"},
+		{modname .. ":cobblestone", modname .. ":cobblestone", modname .. ":cobblestone"},
 		{"", modname .. ":stick", ""},
-		{"", modname .. ":stick", ""}
-	}
+		{"", modname .. ":stick", ""},
+	},
 })
 
--- Receta del hacha de piedra
+-- Hacha de piedra: patrón clásico de 3 adoquines y 2 palos.
 minetest.register_craft({
 	output = modname .. ":axe_stone",
 	recipe = {
-		{modname .. ":stone", modname .. ":stone"},
-		{modname .. ":stone", modname .. ":stick"},
-		{"", modname .. ":stick"}
-	}
+		{modname .. ":cobblestone", modname .. ":cobblestone"},
+		{modname .. ":cobblestone", modname .. ":stick"},
+		{"", modname .. ":stick"},
+	},
 })
 
--- Receta de la pala de piedra
+-- Pala de piedra: 1 adoquín y 2 palos en vertical.
 minetest.register_craft({
 	output = modname .. ":shovel_stone",
 	recipe = {
-		{modname .. ":stone"},
+		{modname .. ":cobblestone"},
 		{modname .. ":stick"},
-		{modname .. ":stick"}
-	}
+		{modname .. ":stick"},
+	},
 })
 
-
--- Cantimplora reutilizable: se rellena haciendo clic derecho sobre agua NEXORA.
+-- Espada de piedra: 2 adoquines y 1 palo en columna.
 minetest.register_craft({
-	output = modname .. ":canteen_empty",
+	output = modname .. ":sword_stone",
 	recipe = {
-		{modname .. ":planks", "", modname .. ":planks"},
+		{"", modname .. ":cobblestone", ""},
+		{"", modname .. ":cobblestone", ""},
 		{"", modname .. ":stick", ""},
-		{modname .. ":planks", "", modname .. ":planks"}
-	}
+	},
 })
 
--- Cuatro tablas en cuadrado -> mesa de trabajo 3x3.
-minetest.register_craft({
-	output = modname .. ":crafting_table",
-	recipe = {
-		{modname .. ":planks", modname .. ":planks"},
-		{modname .. ":planks", modname .. ":planks"}
-	}
-})
+-- Única fuente autorizada para mostrar recetas en el libro.
+-- No se enumeran sistemas de UI ni resultados sin una receta registrada.
+_G.nexora_crafting_catalog = {
+	{output = modname .. ":planks", station = "inventory", category = "materials"},
+	{output = modname .. ":stick", station = "inventory", category = "materials"},
+	{output = modname .. ":crafting_table", station = "inventory", category = "blocks"},
+	{output = modname .. ":pick_wood", station = "crafting_table", category = "tools"},
+	{output = modname .. ":pick_stone", station = "crafting_table", category = "tools"},
+	{output = modname .. ":axe_stone", station = "crafting_table", category = "tools"},
+	{output = modname .. ":shovel_stone", station = "crafting_table", category = "tools"},
+	{output = modname .. ":sword_stone", station = "crafting_table", category = "tools"},
+}
 
-minetest.log("action", "[NEXORA] Sistema de fabricacion registrado")
+minetest.log("action", "[NEXORA] Recetas verificadas: tablones, palos, mesa y herramientas de madera/piedra.")

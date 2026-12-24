@@ -39,12 +39,22 @@ minetest.register_node(modname .. ":stone", {
 	drop = {
 		max_items = 1,
 		items = {
-			{items = {modname .. ":stone"}, tools = {
+			{items = {modname .. ":cobblestone"}, tools = {
 				modname .. ":pick_wood",
 				modname .. ":pick_stone"
 			}}
 		}
 	}
+})
+
+-- El adoquín es el resultado de minar piedra con un pico.
+-- No aparece como terreno natural ni se fabrica en cuadrícula.
+minetest.register_node(modname .. ":cobblestone", {
+	description = "Adoquín NEXORA",
+	tiles = {"nexora_cobblestone.png"},
+	is_ground_content = false,
+	groups = {cracky = 3, stone = 1},
+	drop = modname .. ":cobblestone",
 })
 
 minetest.register_node(modname .. ":wood", {

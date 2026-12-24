@@ -9,10 +9,9 @@ local book_state = {}
 
 local categories = {
 	{ id = "all", label = "Todo", width = 1.10 },
-	{ id = "tools", label = "Herramientas/armas", width = 2.65 },
-	{ id = "blocks", label = "Bloques", width = 1.55 },
-	{ id = "food", label = "Comida/varios", width = 2.15 },
-	{ id = "mechanisms", label = "Mecanismos", width = 2.00 },
+	{ id = "materials", label = "Materiales", width = 1.60 },
+	{ id = "blocks", label = "Bloques", width = 1.50 },
+	{ id = "tools", label = "Herramientas", width = 1.80 },
 }
 
 local equipment_groups = {
@@ -350,24 +349,6 @@ local function open_player_inventory(player)
 	return true
 end
 
-local function classify_item(item_name)
-	if minetest.get_item_group(item_name, "tool") > 0
-		or minetest.get_item_group(item_name, "weapon") > 0
-		or item_name:find(":pick_", 1, true)
-		or item_name:find(":axe_", 1, true)
-		or item_name:find(":shovel_", 1, true)
-		or item_name:find(":sword_", 1, true) then
-		return "tools"
-	end
-	if minetest.get_item_group(item_name, "mechanism") > 0
-		or minetest.get_item_group(item_name, "mesecon") > 0
-		or minetest.get_item_group(item_name, "technic_machine") > 0 then
-		return "mechanisms"
-	end
-	if minetest.registered_nodes[item_name] then return "blocks" end
-	return "food"
-end
-
 local function first_normal_recipe(item_name, max_width)
 	if type(minetest.get_all_craft_recipes) ~= "function" then return nil end
 	max_width = max_width or 2
@@ -439,25 +420,37 @@ end
 local function build_catalog(player, state)
 	local entries = {}
 	local stock = inventory_counts(player, state.extra_inventory)
-	-- Sin mesa se usa la cuadrícula 2x2 del inventario; con mesa, la 3x3.
-	local max_width = state.extra_inventory and 3 or 2
-	for item_name, def in pairs(minetest.registered_items) do
-		local recipe = first_normal_recipe(item_name, max_width)
-		if recipe then
-			local category = classify_item(item_name)
-			local query = string.lower(state.query or "")
-			local search_text = string.lower((def.description or "") .. " " .. item_name)
-			local category_ok = state.category == "all" or state.category == category
-			local search_ok = query == "" or search_text:find(query, 1, true) ~= nil
-			local available = recipe_is_available(recipe, stock)
-			if category_ok and search_ok and (not state.only_craftable or available) then
-				table.insert(entries, {
-					name = item_name, def = def, recipe = recipe,
-					category = category, available = available,
-				})
+	local has_crafting_table = state.extra_inventory ~= nil
+	local catalog = _G.nexora_crafting_catalog or {}
+
+	-- Solo aparecen resultados incluidos expresamente en el registro NEXORA.
+	-- Las recetas de 3x3 se ocultan cuando el libro se abre desde el inventario.
+	for _, spec in ipairs(catalog) do
+		local station_available = spec.station == "inventory" or has_crafting_table
+		if station_available then
+			local max_width = spec.station == "inventory" and 2 or 3
+			local recipe = first_normal_recipe(spec.output, max_width)
+			local def = minetest.registered_items[spec.output]
+			if recipe and def then
+				local query = string.lower(state.query or "")
+				local search_text = string.lower((def.description or "") .. " " .. spec.output)
+				local category_ok = state.category == "all" or state.category == spec.category
+				local search_ok = query == "" or search_text:find(query, 1, true) ~= nil
+				local available = recipe_is_available(recipe, stock)
+				if category_ok and search_ok and (not state.only_craftable or available) then
+					table.insert(entries, {
+						name = spec.output,
+						def = def,
+						recipe = recipe,
+						category = spec.category,
+						station = spec.station,
+						available = available,
+					})
+				end
 			end
 		end
 	end
+
 	table.sort(entries, function(a, b)
 		local an = string.lower(a.def.description or a.name)
 		local bn = string.lower(b.def.description or b.name)
@@ -492,10 +485,15 @@ end
 
 local function recipe_tooltip(entry)
 	local output = ItemStack(entry.recipe.output or entry.name)
+	local station_label = entry.station == "inventory"
+		and "Estación: inventario 2x2"
+		or "Estación: mesa de trabajo 3x3"
 	local lines = {
 		entry.def.description or entry.name,
 		"Cantidad: " .. tostring(output:get_count()),
 		"ID: " .. entry.name,
+		station_label,
+		"Receta: con forma",
 	}
 	for _, stat in ipairs(tool_stats(entry.def)) do table.insert(lines, stat) end
 	return table.concat(lines, "\n")
@@ -526,7 +524,7 @@ local function render_recipe_book(player, state)
 		"listcolors[#263747;#3d566c;#101820;#090e14;#ffffff]",
 		"box[0.15,0.15;12.2,9.65;#172431]",
 		"label[0.45,0.35;NEXORA  /  LIBRO DE RECETAS]",
-		"field[0.5,1.2;4.0,0.7;recipe_search;Search...;" .. esc(state.query) .. "]",
+		"field[0.5,1.2;4.0,0.7;recipe_search;Buscar receta...;" .. esc(state.query) .. "]",
 		"button[4.6,1.1;1.2,0.7;apply_search;Buscar]",
 		"checkbox[6.0,1.32;recipe_only;Solo fabricable;" ..
 			(state.only_craftable and "true" or "false") .. "]",
@@ -578,7 +576,11 @@ local function render_recipe_book(player, state)
 		table.insert(fs, "label[8.45,3.15;" .. esc(selected.def.description or selected.name) .. "]")
 		table.insert(fs, "label[7.2,4.0;ID: " .. esc(selected.name) .. "]")
 		table.insert(fs, "label[7.2,4.35;Salida: " .. esc(output:to_string()) .. "]")
-		table.insert(fs, "label[7.2,4.75;MATERIALES]")
+		local station_label = selected.station == "inventory"
+			and "Estación: inventario 2x2"
+			or "Estación: mesa de trabajo 3x3"
+		table.insert(fs, "label[7.2,4.72;" .. station_label .. "]")
+		table.insert(fs, "label[7.2,5.08;MATERIALES]")
 		local row = 0
 		for i = 1, 9 do
 			local ingredient = selected.recipe.items and selected.recipe.items[i]

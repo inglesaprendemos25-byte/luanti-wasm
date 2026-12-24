@@ -73,4 +73,19 @@ minetest.register_tool(modname .. ":shovel_stone", {
 	}
 })
 
+-- Espada de piedra NEXORA. Su receta usa dos adoquines y un palo.
+minetest.register_tool(modname .. ":sword_stone", {
+	description = "Espada de piedra NEXORA",
+	inventory_image = "nexora_tool_sword_stone.png",
+	groups = {weapon = 1},
+	tool_capabilities = {
+		full_punch_interval = 1.1,
+		max_drop_level = 0,
+		groupcaps = {
+			snappy = {times = {[1] = 2.0, [2] = 1.3, [3] = 0.8}, uses = 131, maxlevel = 1},
+		},
+		damage_groups = {fleshy = 6},
+	},
+})
+
 minetest.log("action", "[NEXORA] Herramientas de recoleccion registradas")
