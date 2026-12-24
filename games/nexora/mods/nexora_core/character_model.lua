@@ -3,7 +3,8 @@
 -- Este controlador solo cambia la apariencia y las animaciones del jugador.
 
 local MODEL = "nexora_char.b3d"
-local TEXTURE = "textures/nexora_char.png"
+-- Nombre de textura de medios Luanti (el archivo físico está en textures/).
+local TEXTURE = "nexora_char.png"
 local ANIMATION_SPEED = 30
 local UPDATE_INTERVAL = 0.12
 
