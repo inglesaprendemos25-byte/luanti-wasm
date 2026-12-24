@@ -48,7 +48,7 @@ local function inventory_preview_mode(player)
 	if mode == "male" or mode == "female" or mode == "duo" then
 		return mode
 	end
-	return "duo"
+	return "female"
 end
 
 local INVENTORY_LAYOUT = {
@@ -639,6 +639,19 @@ minetest.register_chatcommand("inventario", {
 		open_player_inventory(player)
 		return true, "Inventario NEXORA abierto."
 	end,
+})
+
+-- Abre directamente la vista femenina guardada en la interfaz.
+-- La vista femenina disponible es un retrato PNG; no sustituye la malla 3D del jugador.
+minetest.register_chatcommand("personaje", {
+	description = "Abre la vista previa femenina del personaje NEXORA.",
+	func = function(name)
+		local player = minetest.get_player_by_name(name)
+		if not player then return false, "Jugador no disponible." end
+		player:get_meta():set_string("nexora_inventory_preview_mode", "female")
+		open_player_inventory(player)
+		return true, "Vista previa femenina de NEXORA abierta."
+	end
 })
 
 if type(minetest.register_allow_player_inventory_action) == "function" then
