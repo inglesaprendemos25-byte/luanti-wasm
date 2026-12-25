@@ -53,11 +53,11 @@ jobs:
               'dddddddddddddddd',
           ]
           rows = [row[:16].ljust(16, 'b') for row in rows]
-          raw = b''.join(b'\\x00' + b''.join(bytes(palette[p]) for p in row) for row in rows)
+          raw = b''.join(b'\x00' + b''.join(bytes(palette[p]) for p in row) for row in rows)
           def chunk(kind, data):
               body = kind + data
               return struct.pack('>I', len(data)) + body + struct.pack('>I', binascii.crc32(body) & 0xffffffff)
-          png = (b'\\x89PNG\\r\\n\\x1a\\n'
+          png = (b'\x89PNG\r\n\x1a\n'
                  + chunk(b'IHDR', struct.pack('>IIBBBBB', 16, 16, 8, 6, 0, 0, 0))
                  + chunk(b'IDAT', zlib.compress(raw, 9))
                  + chunk(b'IEND', b''))
