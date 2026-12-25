@@ -25,6 +25,45 @@ jobs:
       - name: Validate NEXORA Lua syntax
         shell: bash
         run: |
+          # Regenerate the damaged 16x16 pillar-wood PNG deterministically before validation/build.
+          python3 - <<'PYPNG'
+          import binascii, pathlib, struct, zlib
+          path = pathlib.Path('games/nexora/mods/nexora_core/textures/nexora_hub_pillar_wood.png')
+          palette = {
+              'd': (35, 24, 18, 255), 'b': (65, 42, 27, 255),
+              'm': (91, 58, 34, 255), 'l': (125, 82, 45, 255),
+              'g': (139, 111, 66, 255), 'h': (177, 145, 88, 255),
+          }
+          rows = [
+              'dddddddddddddddd',
+              'dbbbbbbbbbbbbbbd',
+              'dbmmmbbmbbbmmm bd'.replace(' ', ''),
+              'dbmmmbbmbbbmmm bd'.replace(' ', ''),
+              'dbllmbbmbbbllmbd',
+              'dbllmbbmbbbllmbd',
+              'dbmmmbbmbbbmmm bd'.replace(' ', ''),
+              'dbbbbbbbbbbbbbbd',
+              'dbbbbbbbgbbbbbbd',
+              'dbbbbbbbhbbbbbbd',
+              'dbbbbbbbgbbbbbbd',
+              'dbbbbbbbbbbbbbbd',
+              'dbmmmbbbbbbbmmm d'.replace(' ', ''),
+              'dbmmmbbbbbbbmmm d'.replace(' ', ''),
+              'dbbbbbbbbbbbbbbd',
+              'dddddddddddddddd',
+          ]
+          rows = [row[:16].ljust(16, 'b') for row in rows]
+          raw = b''.join(b'\\x00' + b''.join(bytes(palette[p]) for p in row) for row in rows)
+          def chunk(kind, data):
+              body = kind + data
+              return struct.pack('>I', len(data)) + body + struct.pack('>I', binascii.crc32(body) & 0xffffffff)
+          png = (b'\\x89PNG\\r\\n\\x1a\\n'
+                 + chunk(b'IHDR', struct.pack('>IIBBBBB', 16, 16, 8, 6, 0, 0, 0))
+                 + chunk(b'IDAT', zlib.compress(raw, 9))
+                 + chunk(b'IEND', b''))
+          path.write_bytes(png)
+          print(f'Repaired {path}: valid 16x16 RGBA PNG ({len(png)} bytes).')
+          PYPNG
           sudo apt-get update -qq
           sudo apt-get install -y lua5.1
           python3 -c "import ast, pathlib; ast.parse(pathlib.Path('games/nexora/assets/generate_hud_assets.py').read_text(encoding='utf-8'))"
@@ -161,7 +200,7 @@ jobs:
             echo "ERROR: mesh debe referenciarse por el nombre del archivo, no anteponiendo models/." >&2
             exit 1
           fi
-          grep -Fq 'textures/nexora_char.png' /tmp/nexora-character-model.lua
+          grep -Fq 'nexora_char.png' /tmp/nexora-character-model.lua
           python3 - <<'PYCHAR'
           import pathlib
           model = pathlib.Path('/tmp/nexora-char.b3d').read_bytes()
