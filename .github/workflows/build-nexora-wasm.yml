@@ -112,7 +112,7 @@ jobs:
           grep -Fq 'inv:set_width("craft", 2)' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'inv:set_width("craft", 3)' games/nexora/mods/nexora_core/crafting_station.lua
           grep -Fq 'Cantidad:' games/nexora/mods/nexora_core/inventory_ui.lua
-          grep -Fq 'formspec_version[4]' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'formspec_version[6]' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'no_prepend[]' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'local function layout_point' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'MANO SEC.' games/nexora/mods/nexora_core/inventory_ui.lua
@@ -122,9 +122,14 @@ jobs:
           grep -Fq 'avatar_male' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'avatar_female' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'avatar_duo' games/nexora/mods/nexora_core/inventory_ui.lua
-          grep -Fq 'model[%' games/nexora/mods/nexora_core/inventory_ui.lua
+          grep -Fq 'local function add_avatar' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'nexora_preview_female.png' games/nexora/mods/nexora_core/inventory_ui.lua
           test -s games/nexora/mods/nexora_core/textures/nexora_preview_female.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_ui_helmet.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_ui_chestplate.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_ui_leggings.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_ui_boots.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_ui_offhand.png
           grep -Fq 'register_on_player_inventory_action' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'local catalog = _G.nexora_crafting_catalog or {}' games/nexora/mods/nexora_core/inventory_ui.lua
           grep -Fq 'label = "Materiales"' games/nexora/mods/nexora_core/inventory_ui.lua
@@ -343,6 +348,11 @@ jobs:
           grep -Fq 'textures/nexora_recipe_book.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_player_preview.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_preview_female.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_ui_helmet.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_ui_chestplate.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_ui_leggings.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_ui_boots.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_ui_offhand.png' /tmp/nexora-pack-contents.txt
           python3 - /tmp/nexora-pack-contents.txt <<'PYWOOD'
           import pathlib
           entries = pathlib.Path('/tmp/nexora-pack-contents.txt').read_text(encoding='utf-8').splitlines()
