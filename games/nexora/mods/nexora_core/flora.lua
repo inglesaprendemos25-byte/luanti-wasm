@@ -139,16 +139,16 @@ local function register_leaf(def, name, texture)
 end
 
 local tree_defs = {
-	{"spruce_tree", "Abeto", "leaves_spruce_leaves", "pine", 8},
-	{"acacia_tree", "Acacia", "leaves_acacia_leaves", "flat", 5},
-	{"oak_tree", "Arce (Oak Tree)", "leaves_oak_leaves", "round", 5},
-	{"birch_tree", "Abedul", "leaves_birch_leaves", "round", 6},
-	{"cherry_tree", "Cerezo japones", "leaves_cherry_leaves", "wide", 5},
-	{"jungle_tree", "Arbol de jungla", "leaves_jungle_leaves", "jungle", 9},
-	{"dark_oak_tree", "Roble oscuro", "leaves_dark_oak_leaves", "dark", 6},
-	{"mangrove_tree", "Manglar", "leaves_mangrove_leaves", "mangrove", 6},
-	{"giant_mushrooms_tree", "Hongos gigantes", "mushrooms_giant_mushroom", "mushroom", 5},
-	{"nether_trees", "Arboles del Nether", "leaves_crimson_foliage", "nether", 7},
+	{"spruce_tree", "Abeto", "leaves_spruce", "pine", 8, "log_spruce"},
+	{"acacia_tree", "Acacia", "leaves_acacia", "flat", 5, "log_acacia"},
+	{"oak_tree", "Arce (Oak Tree)", "leaves_oak", "round", 5, "log_oak"},
+	{"birch_tree", "Abedul", "leaves_birch", "round", 6, "log_birch"},
+	{"cherry_tree", "Cerezo japones", "leaves_cherry", "wide", 5, "log_cherry"},
+	{"jungle_tree", "Arbol de jungla", "leaves_jungle", "jungle", 9, "log_jungle"},
+	{"dark_oak_tree", "Roble oscuro", "leaves_dark_oak", "dark", 6, "log_dark_oak"},
+	{"mangrove_tree", "Manglar", "leaves_mangrove", "mangrove", 6, "log_mangrove"},
+	{"giant_mushrooms_tree", "Hongos gigantes", "mushrooms_giant_mushroom", "mushroom", 5, "wood"},
+	{"nether_trees", "Arboles del Nether", "leaves_crimson_foliage", "nether", 7, "log_crimson"},
 }
 
 local function can_grow(pos, height, radius)
@@ -169,7 +169,7 @@ end
 local function grow_tree(pos, tree)
 	local radius = (tree[4] == "jungle" or tree[4] == "dark" or tree[4] == "wide" or tree[4] == "pine" or tree[4] == "nether" or tree[4] == "mushroom") and 3 or 2
 	if not can_grow(pos, tree[5], radius) then return false end
-	local wood = modname .. ":wood"
+	local wood = modname .. ":" .. (tree[6] or "wood")
 	local leaves = modname .. ":" .. tree[3]
 	local top = pos.y + tree[5]
 	if tree[4] == "dark" then

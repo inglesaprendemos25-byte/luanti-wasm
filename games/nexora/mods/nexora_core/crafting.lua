@@ -10,7 +10,7 @@ minetest.register_craftitem(modname .. ":planks", {
 
 minetest.register_craftitem(modname .. ":stick", {
 	description = "Palo NEXORA",
-	inventory_image = "nexora_wood_side.png",
+	inventory_image = "nexora_stick.png",
 })
 
 -- 1 tronco natural -> 4 tablones. Cabe en el inventario 2x2.

@@ -153,73 +153,53 @@ if [ ! -f "$nexora_dir/game.conf" ]; then
   exit 1
 fi
 
-# El modelo animado es un recurso opcional. Un archivo GLB comprimido dañado
-# no debe impedir que se compile el motor ni el resto del juego.
+# Personaje NEXORA: usa el GLB validado. El B3D heredado contiene índices
+# de vértices/fotogramas que Irrlicht rechaza al crear el jugador.
 character_model_gz="$here/assets/nexora_character_classic_v2.glb.gz"
 character_model_dir="$nexora_dir/mods/nexora_core/models"
 character_model_path="$character_model_dir/nexora_core_classic_v2.glb"
-if [ -s "$character_model_gz" ] && gzip -t "$character_model_gz" 2>/dev/null; then
-  mkdir -p "$character_model_dir"
-  if gzip -dc "$character_model_gz" > "$character_model_path.tmp" && python3 - "$character_model_path.tmp" <<'PY'
+if [ ! -s "$character_model_gz" ] || ! gzip -t "$character_model_gz" 2>/dev/null; then
+  echo "Falta o está dañado el modelo GLB validado de NEXORA." >&2
+  exit 1
+fi
+mkdir -p "$character_model_dir"
+rm -f "$character_model_path.tmp"
+if ! gzip -dc "$character_model_gz" > "$character_model_path.tmp"; then
+  rm -f "$character_model_path.tmp"
+  echo "No se pudo descomprimir el modelo GLB de NEXORA." >&2
+  exit 1
+fi
+if ! python3 - "$character_model_path.tmp" <<'PY'
 import json
 import pathlib
 import struct
 import sys
 
-path = pathlib.Path(sys.argv[1])
-data = path.read_bytes()
+data = pathlib.Path(sys.argv[1]).read_bytes()
 if len(data) < 20:
-    raise SystemExit("El modelo GLB del personaje está incompleto.")
+    raise SystemExit("El GLB del personaje está incompleto.")
 magic, version, total = struct.unpack_from("<4sII", data, 0)
 if magic != b"glTF" or version != 2 or total != len(data):
-    raise SystemExit("El encabezado o tamaño del GLB del personaje no es válido.")
+    raise SystemExit("El encabezado o tamaño del GLB no es válido.")
 json_size, json_type = struct.unpack_from("<II", data, 12)
-if json_type != 0x4E4F534A:
-    raise SystemExit("El primer bloque del GLB no contiene JSON.")
+if json_type != 0x4E4F534A or 20 + json_size > len(data):
+    raise SystemExit("El primer bloque del GLB no contiene JSON válido.")
 gltf = json.loads(data[20:20 + json_size])
-animations = {entry.get("name") for entry in gltf.get("animations", [])}
 required = {"Idle", "Walk", "Run", "Jump", "Swim", "Use_Item"}
+animations = {entry.get("name") for entry in gltf.get("animations", [])}
 if not required.issubset(animations):
-    raise SystemExit("Al GLB le faltan pistas de animación: " + repr(sorted(required - animations)))
+    raise SystemExit("Faltan animaciones GLB: " + repr(sorted(required - animations)))
 if not gltf.get("skins") or len(gltf["skins"][0].get("joints", [])) < 8:
     raise SystemExit("El GLB no contiene el esqueleto esperado.")
 if gltf.get("images") or gltf.get("textures"):
-    raise SystemExit("El GLB debe usar la textura externa compatible con Luanti.")
+    raise SystemExit("El GLB debe usar una textura externa de Luanti.")
 print("NEXORA: GLB, esqueleto y seis animaciones verificados.")
 PY
-  then
-    mv "$character_model_path.tmp" "$character_model_path"
-  else
-    rm -f "$character_model_path.tmp" "$character_model_path"
-    echo "AVISO: el modelo animado no superó la validación; se compilará NEXORA sin ese modelo opcional." >&2
-  fi
-else
-  rm -f "$character_model_path.tmp" "$character_model_path"
-  echo "AVISO: el archivo GLB está dañado o ausente; se omitirá el modelo animado en esta versión." >&2
-fi
-# Recuperar el personaje B3D del ZIP original de NEXORA y validar su archivo.
-character_b3d_xz="$nexora_dir/assets/nexora_char.b3d.xz"
-character_b3d_dir="$nexora_dir/mods/nexora_core/models"
-character_b3d_path="$character_b3d_dir/nexora_char.b3d"
-if [ ! -s "$character_b3d_xz" ] || ! xz -t "$character_b3d_xz" 2>/dev/null; then
-  echo "Falta o está dañado el modelo B3D de NEXORA." >&2
+then
+  rm -f "$character_model_path.tmp"
   exit 1
 fi
-mkdir -p "$character_b3d_dir"
-if ! xz -dc "$character_b3d_xz" > "$character_b3d_path.tmp"; then
-  rm -f "$character_b3d_path.tmp"
-  exit 1
-fi
-python3 - "$character_b3d_path.tmp" <<'PYB3D'
-import pathlib
-import sys
-
-data = pathlib.Path(sys.argv[1]).read_bytes()
-if len(data) < 16 or data[:4] != b"BB3D":
-    raise SystemExit("El modelo B3D de NEXORA no tiene un encabezado válido.")
-print("NEXORA: modelo B3D validado.")
-PYB3D
-mv "$character_b3d_path.tmp" "$character_b3d_path"
+mv "$character_model_path.tmp" "$character_model_path"
 test -s "$nexora_dir/mods/nexora_core/textures/nexora_char.png"
 test -s "$nexora_dir/mods/nexora_core/textures/nexora_core_classic_atlas.png"
 

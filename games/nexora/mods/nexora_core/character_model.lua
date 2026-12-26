@@ -1,23 +1,25 @@
--- NEXORA CORE: personaje B3D importado desde el paquete nexora_core.
--- El modelo contiene seis animaciones por rangos de fotogramas, a 30 FPS.
--- Este controlador solo cambia la apariencia y las animaciones del jugador.
+-- NEXORA CORE: personaje GLB con animaciones nombradas.
+-- El GLB se valida y copia a models/ durante wasmgame/build.sh.
 
-local MODEL = "nexora_char.b3d"
--- Nombre de textura de medios Luanti (el archivo físico está en textures/).
+local MODEL = "nexora_core_classic_v2.glb"
 local TEXTURE = "nexora_char.png"
-local ANIMATION_SPEED = 30
+local ANIMATION_SPEED = 1.0
+local ANIMATION_BLEND = 0.12
 local UPDATE_INTERVAL = 0.12
 
 local ANIMATIONS = {
-	stand = {x = 0, y = 79},
-	walk = {x = 80, y = 99},
-	run = {x = 100, y = 119},
-	dig = {x = 120, y = 139},
-	sit = {x = 140, y = 159},
-	lay = {x = 160, y = 179},
+	stand = "Idle",
+	walk = "Walk",
+	run = "Run",
+	dig = "Use_Item",
+	sit = "Idle",
+	lay = "Idle",
+	jump = "Jump",
+	swim = "Swim",
 }
 
 local animation_state = {}
+local warned_animation_error = {}
 local accumulator = 0
 
 local function get_horizontal_speed(player)
@@ -26,17 +28,45 @@ local function get_horizontal_speed(player)
 	return math.sqrt((velocity.x or 0) ^ 2 + (velocity.z or 0) ^ 2)
 end
 
-local function set_character_animation(player, animation_name, speed)
-	if not player or not player:is_player() then return end
-	local range = ANIMATIONS[animation_name] or ANIMATIONS.stand
-	animation_name = ANIMATIONS[animation_name] and animation_name or "stand"
-	local name = player:get_player_name()
-	if animation_state[name] == animation_name then return end
-	player:set_animation({x = range.x, y = range.y}, speed or ANIMATION_SPEED, 0.12, true)
-	animation_state[name] = animation_name
+local function player_is_in_water(player)
+	local pos = player:get_pos()
+	if not pos then return false end
+	local node = minetest.get_node_or_nil({
+		x = math.floor(pos.x),
+		y = math.floor(pos.y),
+		z = math.floor(pos.z),
+	})
+	return node and minetest.get_item_group(node.name, "water") > 0 or false
 end
 
--- API para que otros sistemas de NEXORA puedan solicitar cualquiera de las seis animaciones.
+local function set_character_animation(player, animation_name, speed)
+	if not player or not player:is_player() then return false end
+	local track = ANIMATIONS[animation_name] or ANIMATIONS.stand
+	animation_name = ANIMATIONS[animation_name] and animation_name or "stand"
+	local name = player:get_player_name()
+	if animation_state[name] == animation_name then return true end
+
+	local ok, err = pcall(function()
+		player:play_animation(track, {
+			speed = speed or ANIMATION_SPEED,
+			blend = ANIMATION_BLEND,
+			loop = true,
+		})
+	end)
+	if not ok then
+		if not warned_animation_error[name] then
+			minetest.log("warning", "[NEXORA] No se pudo iniciar la animacion '" ..
+				tostring(track) .. "' para " .. name .. ": " .. tostring(err))
+			warned_animation_error[name] = true
+		end
+		animation_state[name] = nil
+		return false
+	end
+
+	animation_state[name] = animation_name
+	return true
+end
+
 _G.nexora_character = _G.nexora_character or {}
 _G.nexora_character.animations = ANIMATIONS
 _G.nexora_character.set_animation = set_character_animation
@@ -52,7 +82,7 @@ local function apply_character_model(player)
 	})
 	animation_state[name] = nil
 	set_character_animation(player, "stand")
-	player:get_meta():set_string("nexora_character_model", "nexora_char_b3d")
+	player:get_meta():set_string("nexora_character_model", "nexora_core_classic_v2_glb")
 end
 
 local function schedule_character_model(player)
@@ -66,7 +96,9 @@ end
 minetest.register_on_joinplayer(schedule_character_model)
 minetest.register_on_respawnplayer(schedule_character_model)
 minetest.register_on_leaveplayer(function(player)
-	animation_state[player:get_player_name()] = nil
+	local name = player:get_player_name()
+	animation_state[name] = nil
+	warned_animation_error[name] = nil
 end)
 
 minetest.register_globalstep(function(dtime)
@@ -77,7 +109,11 @@ minetest.register_globalstep(function(dtime)
 		local speed = get_horizontal_speed(player)
 		local control = player:get_player_control()
 		local animation_name
-		if control.dig then
+		if control.jump then
+			animation_name = "jump"
+		elseif player_is_in_water(player) then
+			animation_name = "swim"
+		elseif control.dig then
 			animation_name = "dig"
 		elseif control.sneak and speed < 0.1 then
 			animation_name = "sit"
@@ -90,4 +126,4 @@ minetest.register_globalstep(function(dtime)
 	end
 end)
 
-minetest.log("action", "[NEXORA] Personaje B3D activo: stand, walk, run, dig, sit y lay.")
+minetest.log("action", "[NEXORA] Personaje GLB activo: Idle, Walk, Run, Jump, Swim y Use_Item.")

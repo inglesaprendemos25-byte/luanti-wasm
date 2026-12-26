@@ -148,7 +148,7 @@ minetest.register_chatcommand("mesa", {
 minetest.register_node(modname .. ":crafting_table", {
 	description = "Mesa de trabajo NEXORA",
 	tiles = {
-		"nexora_wood_top.png", "nexora_wood_top.png",
+		"nexora_crafting_table.png", "nexora_wood_top.png",
 		"nexora_wood_side.png", "nexora_wood_side.png",
 		"nexora_wood_side.png", "nexora_wood_side.png",
 	},

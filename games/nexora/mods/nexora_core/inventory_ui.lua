@@ -171,7 +171,7 @@ local function player_inventory_formspec(player)
 	local equipment_label_x = left_slot_x + 1.12
 	local inventory_x = L.margin + 0.62
 	local preview_mode = inventory_preview_mode(player)
-	local male_model_available = local_file_exists("nexora_char.b3d")
+	local male_model_available = local_file_exists("models/nexora_core_classic_v2.glb")
 		and local_file_exists("textures/nexora_char.png")
 	local female_preview_available = local_file_exists("textures/nexora_preview_female.png")
 	local fallback_preview_available = local_file_exists("textures/nexora_player_preview.png")
@@ -226,7 +226,7 @@ local function player_inventory_formspec(player)
 		end
 		if male_model_available then
 			table.insert(fs, string.format(
-				"model[%s;%.2f,%.2f;%s;nexora_char.b3d;nexora_char.png;0,0;false;false]",
+				"model[%s;%.2f,%.2f;%s;nexora_core_classic_v2.glb;nexora_char.png;0,0;false;false]",
 				coords, width, height, element_name
 			))
 			return true

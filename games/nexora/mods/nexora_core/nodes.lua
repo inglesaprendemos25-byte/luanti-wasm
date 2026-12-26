@@ -91,6 +91,148 @@ minetest.register_node(modname .. ":leaves", {
 	}
 })
 
+-- Variantes visuales del catalogo de madera (texturas 16x16).
+-- No se agregan recetas ni se entregan objetos automáticamente.
+local wood_variants = {
+	{"acacia", "acacia"}, {"birch", "abedul"}, {"cherry", "cerezo"},
+	{"crimson", "carmesi"}, {"dark_oak", "roble oscuro"}, {"jungle", "jungla"},
+	{"mangrove", "manglar"}, {"oak", "roble"}, {"spruce", "abeto"},
+	{"warped", "distorsionado"},
+}
+
+for _, variant in ipairs(wood_variants) do
+	local id, label = variant[1], variant[2]
+	minetest.register_node(modname .. ":log_" .. id, {
+		description = "Tronco de " .. label .. " NEXORA",
+		tiles = {"nexora_log_" .. id .. ".png"},
+		paramtype2 = "facedir",
+		is_ground_content = false,
+		groups = {choppy = 2, tree = 1},
+	})
+	minetest.register_node(modname .. ":plank_" .. id, {
+		description = "Tablones de " .. label .. " NEXORA",
+		tiles = {"nexora_plank_" .. id .. ".png"},
+		is_ground_content = false,
+		groups = {choppy = 3, wood = 1},
+	})
+end
+
+local leaf_variants = {
+	{"acacia", "acacia"}, {"birch", "abedul"}, {"cherry", "cerezo"},
+	{"dark_oak", "roble oscuro"}, {"jungle", "jungla"}, {"mangrove", "manglar"},
+	{"oak", "roble"}, {"spruce", "abeto"},
+}
+for _, variant in ipairs(leaf_variants) do
+	local id, label = variant[1], variant[2]
+	minetest.register_node(modname .. ":leaves_" .. id, {
+		description = "Hojas de " .. label .. " NEXORA",
+		drawtype = "allfaces_optional",
+		tiles = {"nexora_leaves_" .. id .. ".png"},
+		use_texture_alpha = "clip",
+		paramtype = "light",
+		sunlight_propagates = true,
+		is_ground_content = false,
+		waving = 1,
+		groups = {snappy = 3, leafdecay = 3, leaves = 1},
+	})
+end
+
+-- Cofre funcional con 24 espacios; sin receta o entrega automática.
+minetest.register_node(modname .. ":chest", {
+	description = "Cofre NEXORA",
+	tiles = {"nexora_chest.png"},
+	paramtype2 = "facedir",
+	is_ground_content = false,
+	groups = {choppy = 2},
+	on_construct = function(pos)
+		local inv = minetest.get_meta(pos):get_inventory()
+		inv:set_size("main", 24)
+	end,
+	on_rightclick = function(pos, node, clicker, itemstack)
+		if not clicker or not clicker:is_player() then return itemstack end
+		local player = clicker:get_player_name()
+		local node_inv = "nodemeta:" .. pos.x .. "," .. pos.y .. "," .. pos.z
+		local formspec = "formspec_version[4]size[8.5,9.5]" ..
+			"label[0.35,0.15;COFRE NEXORA]" ..
+			"list[" .. node_inv .. ";main;0.25,0.55;8,3;]" ..
+			"list[current_player;main;0.25,4.65;8,4;]" ..
+			"listring[" .. node_inv .. ";main]" ..
+			"listring[current_player;main]"
+		minetest.show_formspec(player, modname .. ":chest_" ..
+			pos.x .. "_" .. pos.y .. "_" .. pos.z, formspec)
+		return itemstack
+	end,
+})
+
+-- Puerta y trampilla simples, con alternancia abierta/cerrada al pulsar.
+local door_closed = modname .. ":door_oak"
+local door_open = modname .. ":door_oak_open"
+local door_closed_box = {type = "fixed", fixed = {-0.5, -0.5, -0.0625, 0.5, 0.5, 0.0625}}
+local door_open_box = {type = "fixed", fixed = {-0.0625, -0.5, -0.5, 0.0625, 0.5, 0.5}}
+local function toggle_pair(pos, node, clicker, itemstack, closed_name, open_name)
+	if not clicker or not clicker:is_player() then return itemstack end
+	minetest.swap_node(pos, {
+		name = node.name == closed_name and open_name or closed_name,
+		param2 = node.param2,
+	})
+	return itemstack
+end
+local function door_def(open)
+	return {
+		description = open and "Puerta de roble abierta" or "Puerta de roble",
+		drawtype = "nodebox",
+		node_box = open and door_open_box or door_closed_box,
+		selection_box = open and door_open_box or door_closed_box,
+		tiles = {"nexora_door_oak.png"},
+		paramtype = "light", paramtype2 = "facedir",
+		is_ground_content = false,
+		groups = open and {choppy = 2, not_in_creative_inventory = 1} or {choppy = 2},
+		drop = door_closed,
+		on_rightclick = function(pos, node, clicker, itemstack)
+			return toggle_pair(pos, node, clicker, itemstack, door_closed, door_open)
+		end,
+	}
+end
+minetest.register_node(door_closed, door_def(false))
+minetest.register_node(door_open, door_def(true))
+
+local trapdoor_closed = modname .. ":trapdoor_oak"
+local trapdoor_open = modname .. ":trapdoor_oak_open"
+local trapdoor_closed_box = {type = "fixed", fixed = {-0.5, -0.5, -0.5, 0.5, -0.375, 0.5}}
+local trapdoor_open_box = {type = "fixed", fixed = {-0.0625, -0.5, -0.5, 0.0625, 0.5, 0.5}}
+local function trapdoor_def(open)
+	return {
+		description = open and "Trampilla de roble abierta" or "Trampilla de roble",
+		drawtype = "nodebox",
+		node_box = open and trapdoor_open_box or trapdoor_closed_box,
+		selection_box = open and trapdoor_open_box or trapdoor_closed_box,
+		tiles = {"nexora_trapdoor_oak.png"},
+		paramtype = "light", paramtype2 = "facedir",
+		is_ground_content = false,
+		groups = open and {choppy = 2, not_in_creative_inventory = 1} or {choppy = 2},
+		drop = trapdoor_closed,
+		on_rightclick = function(pos, node, clicker, itemstack)
+			return toggle_pair(pos, node, clicker, itemstack, trapdoor_closed, trapdoor_open)
+		end,
+	}
+end
+minetest.register_node(trapdoor_closed, trapdoor_def(false))
+minetest.register_node(trapdoor_open, trapdoor_def(true))
+
+minetest.register_node(modname .. ":sign_oak", {
+	description = "Cartel de roble",
+	drawtype = "nodebox",
+	node_box = {type = "fixed", fixed = {
+		{-0.44, -0.25, -0.05, 0.44, 0.40, 0.05},
+		{-0.04, -0.5, -0.03, 0.04, -0.25, 0.03},
+	}},
+	selection_box = {type = "fixed", fixed = {-0.44, -0.5, -0.05, 0.44, 0.40, 0.05}},
+	tiles = {"nexora_sign_oak.png"},
+	paramtype = "light", paramtype2 = "facedir",
+	is_ground_content = false, walkable = false,
+	groups = {choppy = 2},
+})
+
 minetest.register_node(modname .. ":bush", {
 	description = "Arbusto silvestre",
 	drawtype = "plantlike",

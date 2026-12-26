@@ -74,14 +74,14 @@ local function safe_content_id(name, fallback)
 end
 
 local tree_types = {
-	{leaf = "nexora_core:leaves_spruce_leaves", style = "pine", height = 8},
-	{leaf = "nexora_core:leaves_acacia_leaves", style = "flat", height = 5},
-	{leaf = "nexora_core:leaves_oak_leaves", style = "round", height = 5},
-	{leaf = "nexora_core:leaves_birch_leaves", style = "round", height = 6},
-	{leaf = "nexora_core:leaves_cherry_leaves", style = "wide", height = 5},
-	{leaf = "nexora_core:leaves_jungle_leaves", style = "jungle", height = 9},
-	{leaf = "nexora_core:leaves_dark_oak_leaves", style = "dark", height = 6},
-	{leaf = "nexora_core:leaves_mangrove_leaves", style = "mangrove", height = 6},
+	{trunk = "nexora_core:log_spruce", leaf = "nexora_core:leaves_spruce", style = "pine", height = 8},
+	{trunk = "nexora_core:log_acacia", leaf = "nexora_core:leaves_acacia", style = "flat", height = 5},
+	{trunk = "nexora_core:log_oak", leaf = "nexora_core:leaves_oak", style = "round", height = 5},
+	{trunk = "nexora_core:log_birch", leaf = "nexora_core:leaves_birch", style = "round", height = 6},
+	{trunk = "nexora_core:log_cherry", leaf = "nexora_core:leaves_cherry", style = "wide", height = 5},
+	{trunk = "nexora_core:log_jungle", leaf = "nexora_core:leaves_jungle", style = "jungle", height = 9},
+	{trunk = "nexora_core:log_dark_oak", leaf = "nexora_core:leaves_dark_oak", style = "dark", height = 6},
+	{trunk = "nexora_core:log_mangrove", leaf = "nexora_core:leaves_mangrove", style = "mangrove", height = 6},
 }
 
 minetest.register_on_generated(function(minp, maxp)
@@ -97,12 +97,14 @@ minetest.register_on_generated(function(minp, maxp)
 	local c_stone = safe_content_id("nexora_core:stone", "air")
 	local c_dirt = safe_content_id("nexora_core:dirt", "nexora_core:stone")
 	local c_grass = safe_content_id("nexora_core:grass", "nexora_core:dirt")
-	local c_wood = safe_content_id("nexora_core:wood", "nexora_core:stone")
 	-- El arbusto base se registra en nodes.lua con este nombre.
 	local c_bush = safe_content_id("nexora_core:bush", "air")
 	local tree_ids = {}
 	for i, spec in ipairs(tree_types) do
-		tree_ids[i] = safe_content_id(spec.leaf)
+		tree_ids[i] = {
+			leaf = safe_content_id(spec.leaf, "nexora_core:leaves"),
+			trunk = safe_content_id(spec.trunk, "nexora_core:wood"),
+		}
 	end
 
 	local flower_names = {
@@ -202,19 +204,19 @@ minetest.register_on_generated(function(minp, maxp)
 		end
 	end
 
-	local function build_tree(x, y, z, spec, leaf_id)
+	local function build_tree(x, y, z, spec, leaf_id, trunk_id)
 		local top = y + spec.height
 		if spec.style == "dark" then
 			for dy = 1, spec.height do
 				for dx = 0, 1 do
 					for dz = 0, 1 do
-						set_voxel(x + dx, y + dy, z + dz, c_wood, false)
+						set_voxel(x + dx, y + dy, z + dz, trunk_id, false)
 					end
 				end
 			end
 		else
 			for dy = 1, spec.height do
-				set_voxel(x, y + dy, z, c_wood, false)
+				set_voxel(x, y + dy, z, trunk_id, false)
 			end
 		end
 
@@ -265,7 +267,7 @@ minetest.register_on_generated(function(minp, maxp)
 				local roll = coordinate_roll(x, z, 19)
 				if roll < 5 then
 					local index = (coordinate_roll(x, z, 47) % #tree_types) + 1
-					build_tree(x, surface_y, z, tree_types[index], tree_ids[index])
+					build_tree(x, surface_y, z, tree_types[index], tree_ids[index].leaf, tree_ids[index].trunk)
 				elseif roll < 30 then
 					set_voxel(x, surface_y + 1, z, c_bush, true)
 				elseif roll < 100 then
