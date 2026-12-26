@@ -82,7 +82,6 @@ jobs:
           test -s /tmp/nexora-hud-assets/nexora_hud_effect_empty.png
           test -s /tmp/nexora-hud-assets/nexora_hud_temperature_gradient.png
           find games/nexora/mods/nexora_core -type f -name '*.lua' -print0 | xargs -0 -r -n1 luac5.1 -p
-          test -s wasmgame/assets/nexora_character_classic_v2.glb.gz
           test -s games/nexora/mods/nexora_core/textures/nexora_char.png
           grep -Fq 'description = "Pico de madera NEXORA"' games/nexora/mods/nexora_core/tools.lua
           grep -Fq 'output = modname .. ":pick_wood"' games/nexora/mods/nexora_core/crafting.lua
@@ -179,14 +178,12 @@ jobs:
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/textures/nexora_player_preview.png' > /tmp/nexora-player-preview.png
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/textures/nexora_preview_female.png' > /tmp/nexora-preview-female.png
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/character_model.lua' > /tmp/nexora-character-model.lua
-          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/models/nexora_core_classic_v2.glb' > /tmp/nexora-character.glb
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/textures/nexora_char.png' > /tmp/nexora-char.png
           test -s /tmp/nexora-inventory-ui.lua
           test -s /tmp/nexora-crafting-station.lua
           test -s /tmp/nexora-player-preview.png
           test -s /tmp/nexora-preview-female.png
           test -s /tmp/nexora-character-model.lua
-          test -s /tmp/nexora-character.glb
           test -s /tmp/nexora-char.png
           test -s /tmp/nexora-crafting.lua
           test -s /tmp/nexora-cobblestone.png
@@ -194,42 +191,9 @@ jobs:
           grep -Fq '_G.nexora_crafting_catalog = {' /tmp/nexora-crafting.lua
           grep -Fq 'modname .. ":cobblestone"' /tmp/nexora-nodes.lua
           grep -Fq 'register_tool(modname .. ":sword_stone"' /tmp/nexora-tools.lua
-          grep -Fq 'local MODEL = "nexora_core_classic_v2.glb"' /tmp/nexora-character-model.lua
-          grep -Fq 'nexora_core_classic_v2.glb;nexora_char.png' /tmp/nexora-inventory-ui.lua
-          if grep -Fq ';models/nexora_core_classic_v2.glb;' /tmp/nexora-inventory-ui.lua; then
-            echo "ERROR: el formspec debe referenciar la malla GLB por su nombre de archivo." >&2
-            exit 1
-          fi
-          grep -Fq 'nexora_char.png' /tmp/nexora-character-model.lua
-          python3 - <<'PYCHAR'
-          import json
-          import pathlib
-          import struct
-          model = pathlib.Path('/tmp/nexora-character.glb').read_bytes()
-          texture = pathlib.Path('/tmp/nexora-char.png').read_bytes()
-          if len(model) < 20:
-              raise SystemExit('El modelo GLB del personaje está incompleto.')
-          magic, version, total = struct.unpack_from('<4sII', model, 0)
-          if magic != b'glTF' or version != 2 or total != len(model):
-              raise SystemExit('El GLB del personaje tiene un encabezado/tamaño inválido.')
-          json_size, json_type = struct.unpack_from('<II', model, 12)
-          if json_type != 0x4E4F534A or 20 + json_size > len(model):
-              raise SystemExit('El primer bloque GLB no contiene JSON válido.')
-          gltf = json.loads(model[20:20 + json_size])
-          required = {'Idle', 'Walk', 'Run', 'Jump', 'Swim', 'Use_Item'}
-          animations = {entry.get('name') for entry in gltf.get('animations', [])}
-          if not required.issubset(animations):
-              raise SystemExit('Faltan animaciones GLB: ' + repr(sorted(required - animations)))
-          if not gltf.get('skins') or len(gltf['skins'][0].get('joints', [])) < 8:
-              raise SystemExit('El GLB no tiene el esqueleto esperado.')
-          if gltf.get('images') or gltf.get('textures'):
-              raise SystemExit('El GLB debe usar una textura externa.')
-          if texture[:8] != bytes.fromhex('89504e470d0a1a0a'):
-              raise SystemExit('La textura del personaje no es un PNG válido.')
-          if struct.unpack('>II', texture[16:24]) != (128, 128):
-              raise SystemExit('La textura del personaje debe medir 128x128.')
-          print('Personaje GLB, esqueleto, seis animaciones y textura verificados.')
-          PYCHAR
+          grep -Fq 'local NEXORA_CUSTOM_CHARACTER_AVAILABLE = false' /tmp/nexora-character-model.lua
+          grep -Fq 'nexora_player_preview.png' /tmp/nexora-inventory-ui.lua
+          grep -Fq 'Malla personalizada desactivada temporalmente' /tmp/nexora-character-model.lua
           python3 -c "import pathlib; assert pathlib.Path('/tmp/nexora-player-preview.png').read_bytes().startswith(bytes.fromhex('89504e470d0a1a0a'))"
           python3 - <<'PYCRAFT'
           import pathlib, struct

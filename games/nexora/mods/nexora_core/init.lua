@@ -45,4 +45,4 @@ minetest.register_chatcommand("nexora_status", {
 	end
 })
 
-minetest.log("action", "[NEXORA] CORE LOADED; sistemas, personaje clasico v2 y catalogo de recursos cargados. Mapgen: " .. tostring(active_mapgen))
+minetest.log("action", "[NEXORA] CORE LOADED; sistemas y catalogo de recursos cargados. Modelo de jugador estandar. Mapgen: " .. tostring(active_mapgen))

@@ -153,53 +153,14 @@ if [ ! -f "$nexora_dir/game.conf" ]; then
   exit 1
 fi
 
-# Personaje NEXORA: usa el GLB validado. El B3D heredado contiene índices
-# de vértices/fotogramas que Irrlicht rechaza al crear el jugador.
-character_model_gz="$here/assets/nexora_character_classic_v2.glb.gz"
+# El B3D antiguo de NEXORA produce errores de índices en Irrlicht y el
+# archivo GLB comprimido todavía no pasa la validación gzip. No se carga
+# ninguna malla personalizada: se conserva el modelo estándar de Luanti.
 character_model_dir="$nexora_dir/mods/nexora_core/models"
-character_model_path="$character_model_dir/nexora_core_classic_v2.glb"
-if [ ! -s "$character_model_gz" ] || ! gzip -t "$character_model_gz" 2>/dev/null; then
-  echo "Falta o está dañado el modelo GLB validado de NEXORA." >&2
-  exit 1
-fi
-mkdir -p "$character_model_dir"
-rm -f "$character_model_path.tmp"
-if ! gzip -dc "$character_model_gz" > "$character_model_path.tmp"; then
-  rm -f "$character_model_path.tmp"
-  echo "No se pudo descomprimir el modelo GLB de NEXORA." >&2
-  exit 1
-fi
-if ! python3 - "$character_model_path.tmp" <<'PY'
-import json
-import pathlib
-import struct
-import sys
-
-data = pathlib.Path(sys.argv[1]).read_bytes()
-if len(data) < 20:
-    raise SystemExit("El GLB del personaje está incompleto.")
-magic, version, total = struct.unpack_from("<4sII", data, 0)
-if magic != b"glTF" or version != 2 or total != len(data):
-    raise SystemExit("El encabezado o tamaño del GLB no es válido.")
-json_size, json_type = struct.unpack_from("<II", data, 12)
-if json_type != 0x4E4F534A or 20 + json_size > len(data):
-    raise SystemExit("El primer bloque del GLB no contiene JSON válido.")
-gltf = json.loads(data[20:20 + json_size])
-required = {"Idle", "Walk", "Run", "Jump", "Swim", "Use_Item"}
-animations = {entry.get("name") for entry in gltf.get("animations", [])}
-if not required.issubset(animations):
-    raise SystemExit("Faltan animaciones GLB: " + repr(sorted(required - animations)))
-if not gltf.get("skins") or len(gltf["skins"][0].get("joints", [])) < 8:
-    raise SystemExit("El GLB no contiene el esqueleto esperado.")
-if gltf.get("images") or gltf.get("textures"):
-    raise SystemExit("El GLB debe usar una textura externa de Luanti.")
-print("NEXORA: GLB, esqueleto y seis animaciones verificados.")
-PY
-then
-  rm -f "$character_model_path.tmp"
-  exit 1
-fi
-mv "$character_model_path.tmp" "$character_model_path"
+rm -f "$character_model_dir/nexora_core_classic_v2.glb" \
+      "$character_model_dir/nexora_core_classic_v2.glb.tmp" \
+      "$character_model_dir/nexora_char.b3d"
+echo "NEXORA: modelo personalizado omitido; se usará el modelo estándar del juego."
 test -s "$nexora_dir/mods/nexora_core/textures/nexora_char.png"
 test -s "$nexora_dir/mods/nexora_core/textures/nexora_core_classic_atlas.png"
 
