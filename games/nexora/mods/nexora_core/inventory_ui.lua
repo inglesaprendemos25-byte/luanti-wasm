@@ -263,7 +263,7 @@ local function player_inventory_formspec(player)
 		return true
 	end
 
-	-- El B3D original se muestra como modelo real; la chica usa su retrato oficial
+	-- El GLB se muestra como modelo real; la chica usa su retrato oficial
 	-- hasta disponer de una conversión GLB/mesh sin extensiones no verificadas.
 	if preview_mode == "male" then
 		add_male_preview(3.75, 1.98, 1.50, 3.20, "preview_male")

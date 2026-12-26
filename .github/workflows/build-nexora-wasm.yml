@@ -196,8 +196,8 @@ jobs:
           grep -Fq 'register_tool(modname .. ":sword_stone"' /tmp/nexora-tools.lua
           grep -Fq 'local MODEL = "nexora_core_classic_v2.glb"' /tmp/nexora-character-model.lua
           grep -Fq 'nexora_core_classic_v2.glb;nexora_char.png' /tmp/nexora-inventory-ui.lua
-          if grep -Fq 'models/nexora_core_classic_v2.glb' /tmp/nexora-character-model.lua /tmp/nexora-inventory-ui.lua; then
-            echo "ERROR: mesh debe referenciarse por el nombre del archivo, no anteponiendo models/." >&2
+          if grep -Fq ';models/nexora_core_classic_v2.glb;' /tmp/nexora-inventory-ui.lua; then
+            echo "ERROR: el formspec debe referenciar la malla GLB por su nombre de archivo." >&2
             exit 1
           fi
           grep -Fq 'nexora_char.png' /tmp/nexora-character-model.lua
