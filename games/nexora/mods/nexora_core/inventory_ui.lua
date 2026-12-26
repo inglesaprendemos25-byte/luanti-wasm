@@ -167,50 +167,65 @@ end
 
 local function player_inventory_formspec(player)
 	local L = INVENTORY_LAYOUT
-	local left_slot_x = L.margin + 0.30
-	local equipment_label_x = left_slot_x + 1.12
-	local inventory_x = L.margin + 0.62
+	local left_slot_x = 0.68
+	local equipment_label_x = 1.83
+	local inventory_x = 1.00
 	local preview_mode = inventory_preview_mode(player)
-	local male_model_available = local_file_exists("models/nexora_core_classic_v2.glb")
-		and local_file_exists("textures/nexora_char.png")
 	local female_preview_available = local_file_exists("textures/nexora_preview_female.png")
-	local fallback_preview_available = local_file_exists("textures/nexora_player_preview.png")
+	local male_preview_available = local_file_exists("textures/nexora_player_preview.png")
+	local fallback_preview_available = male_preview_available
+	local inv = player and player:get_inventory()
+
 	local fs = {
-		"formspec_version[4]",
+		"formspec_version[6]",
 		string.format("size[%.2f,%.2f]", L.width, L.height),
 		"position[0.5,0.5]",
 		"anchor[0.5,0.5]",
 		"no_prepend[]",
-		"bgcolor[#0b1119;false]",
-		"listcolors[#263b4d;#3c5b73;#0b121a;#090e14;#ffffff]",
-		string.format("style_type[label;font_size=%d;textcolor=#e7f0f8]", FONT_SIZES.label),
-		string.format("style_type[button;font_size=%d;textcolor=#ffffff]", FONT_SIZES.button),
-		"style[open_recipe_book;bgcolor=#218b52;textcolor=#ffffff;border=true]",
-		"box[0.10,0.10;13.20,13.15;#101b26]",
-		"label[0.48,0.38;NEXORA  /  INVENTARIO]",
-		-- El encabezado superior se desplaza a la izquierda para que no toque el borde.
-		"label[9.95,0.42;SUPERVIVENCIA]",
-		-- Paneles superiores: equipo, personajes y fabricación.
-		"box[0.38,1.05;2.65,5.72;#1a2a38]",
-		"box[3.18,1.05;2.82,5.72;#1a2a38]",
-		"box[6.18,1.05;6.84,5.72;#1a2a38]",
-		"label[0.68,1.30;EQUIPO]",
-		"label[3.48,1.30;PERSONAJE]",
-		"label[6.55,1.30;FABRICACIÓN  /  2 x 2]",
-		"box[3.36,1.90;2.46,3.44;#0a121b]",
-		"box[3.43,1.97;2.32,3.30;#142434]",
-		"label[3.78,5.43;VISTA PREVIA]",
-		"style[avatar_male;bgcolor=" .. (preview_mode == "male" and "#238b55" or "#293d50") .. ";textcolor=#ffffff;border=true]",
-		"style[avatar_female;bgcolor=" .. (preview_mode == "female" and "#238b55" or "#293d50") .. ";textcolor=#ffffff;border=true]",
-		"style[avatar_duo;bgcolor=" .. (preview_mode == "duo" and "#238b55" or "#293d50") .. ";textcolor=#ffffff;border=true]",
-		-- Fabricación 2x2, resultado centrado y acceso al libro de recetas.
-		"label[9.87,2.43;RESULTADO]",
-		"label[9.28,3.22;→]",
+		"bgcolor[#111d28;true]",
+		"listcolors[#263b4d;#3b566d;#111d28;#0b141d;#f2f6fa]",
+		"style_type[label;font_size=15;textcolor=#e8f0f6]",
+		"style_type[button;font_size=13;textcolor=#ffffff]",
+		"style[open_recipe_book;bgcolor=#238b55;textcolor=#ffffff;border=true]",
+		"style[avatar_male;bgcolor=" .. (preview_mode == "male" and "#238b55" or "#293e50") .. ";textcolor=#ffffff;border=true]",
+		"style[avatar_female;bgcolor=" .. (preview_mode == "female" and "#238b55" or "#293e50") .. ";textcolor=#ffffff;border=true]",
+		"style[avatar_duo;bgcolor=" .. (preview_mode == "duo" and "#238b55" or "#293e50") .. ";textcolor=#ffffff;border=true]",
+
+		-- Marco exterior y barra superior: el doble borde imita la placa metálica de la referencia.
+		"box[0.08,0.08;13.24,13.20;#40576b]",
+		"box[0.12,0.12;13.16,13.12;#111d28]",
+		"box[0.16,0.16;13.08,0.78;#1b2d3d]",
+		"box[0.16,0.16;13.08,0.035;#52697b]",
+		"label[0.48,0.36;NEXORA  /  INVENTARIO]",
+		"image[10.10,0.34;0.36,0.36;nexora_hud_heart_full.png]",
+		"label[10.54,0.39;SUPERVIVENCIA]",
+
+		-- Tres paneles superiores con borde fino.
+		"box[0.36,1.08;2.68,5.74;#40576b]",
+		"box[0.395,1.115;2.61,5.67;#1a2a39]",
+		"box[3.17,1.08;2.84,5.74;#40576b]",
+		"box[3.205,1.115;2.77,5.67;#1a2a39]",
+		"box[6.14,1.08;6.90,5.74;#40576b]",
+		"box[6.175,1.115;6.83,5.67;#1a2a39]",
+
+		"label[0.68,1.31;EQUIPO]",
+		"label[3.48,1.31;PERSONAJE]",
+		"label[6.53,1.31;FABRICACIÓN  /  2 × 2]",
+
+		-- Marco interior del retrato.
+		"box[3.43,1.79;2.30,3.24;#09131d]",
+		"box[3.48,1.84;2.20,3.14;#22384a]",
+
+		-- Fabricación: 2x2 real, resultado real y acceso al libro de recetas.
+		"label[9.86,2.45;RESULTADO]",
+		"label[9.30,3.22;→]",
 		"image_button[11.55,3.02;1.05,1.05;nexora_recipe_book.png;open_recipe_book;]",
 		"tooltip[open_recipe_book;Abrir libro de recetas;#101820;#ffffff]",
-		"label[11.62,4.18;RECETAS]",
-		-- Panel inferior: 27 espacios, separación y barra rápida.
-		"box[0.38,6.95;12.64,6.00;#182735]",
+		"label[11.57,4.18;RECETAS]",
+
+		-- Panel inferior: 27 espacios principales y 9 de la barra rápida.
+		"box[0.36,6.97;12.68,5.98;#40576b]",
+		"box[0.395,7.005;12.61,5.91;#192a39]",
 		"label[1.00,7.20;INVENTARIO PRINCIPAL  /  27 ESPACIOS]",
 		"label[1.00,11.43;BARRA RÁPIDA  /  9 ESPACIOS]",
 		"listring[current_player;main]",
@@ -218,128 +233,120 @@ local function player_inventory_formspec(player)
 		"listring[current_player;offhand]",
 	}
 
-	local function add_male_preview(x, y, width, height, element_name)
-		local point = layout_point(x, y)
-		local coords = point_text(point)
-		if not coords or not valid_form_number(width) or not valid_form_number(height) then
-			return false
-		end
-		if male_model_available then
+	-- Todos los iconos son imágenes de fondo solo para ranuras vacías.
+	-- Cuando se equipa una pieza, el propio itemstack se muestra encima.
+	local function add_equipment_slot(listname, label, texture, y)
+		local point = layout_point(left_slot_x, y)
+		append_inventory_list(fs, listname, point, 1, 1)
+		local stack = inv and inv:get_stack(listname, 1)
+		if (not stack or stack:is_empty()) and texture then
 			table.insert(fs, string.format(
-				"model[%s;%.2f,%.2f;%s;nexora_core_classic_v2.glb;nexora_char.png;0,0;false;false]",
-				coords, width, height, element_name
+				"image[%.2f,%.2f;0.68,0.68;%s]",
+				point.x + 0.16, point.y + 0.16, texture
+			))
+		end
+		table.insert(fs, string.format(
+			"label[%.2f,%.2f;%s]",
+			equipment_label_x, y + 0.34, label
+		))
+		return point
+	end
+
+	local equipment_slots = {
+		{list = "armor_head", label = "CASCO", texture = "nexora_ui_helmet.png", y = 1.58},
+		{list = "armor_chest", label = "PECHO", texture = "nexora_ui_chestplate.png", y = 2.58},
+		{list = "armor_legs", label = "PIERNAS", texture = "nexora_ui_leggings.png", y = 3.58},
+		{list = "armor_feet", label = "BOTAS", texture = "nexora_ui_boots.png", y = 4.58},
+	}
+	local equipment_points = {}
+	for _, entry in ipairs(equipment_slots) do
+		equipment_points[entry.list] = add_equipment_slot(
+			entry.list, entry.label, entry.texture, entry.y
+		)
+	end
+
+	local offhand_point = add_equipment_slot(
+		"offhand", "MANO SEC.", "nexora_ui_offhand.png", 5.58
+	)
+
+	-- Previsualización del avatar. En esta versión se usan retratos PNG
+	-- para que la pantalla no intente cargar el B3D/GLB defectuoso.
+	local function add_avatar(image_name, x, y, width, height)
+		if local_file_exists("textures/" .. image_name) then
+			table.insert(fs, string.format(
+				"image[%.2f,%.2f;%.2f,%.2f;%s]",
+				x, y, width, height, image_name
 			))
 			return true
 		end
-		if fallback_preview_available then
-			table.insert(fs, string.format(
-				"image[%s;%.2f,%.2f;nexora_player_preview.png]",
-				coords, width, height
-			))
-			return true
-		end
-		table.insert(fs, "label[3.70,3.20;MODELO NO DISPONIBLE]")
 		return false
 	end
 
-	local function add_female_preview(x, y, width, height)
-		local point = layout_point(x, y)
-		local coords = point_text(point)
-		if not coords or not valid_form_number(width) or not valid_form_number(height) then
-			return false
-		end
-		local image_name
-		if female_preview_available then
-			image_name = "nexora_preview_female.png"
-		elseif fallback_preview_available then
-			image_name = "nexora_player_preview.png"
-		else
-			return false
-		end
-		table.insert(fs, string.format(
-			"image[%s;%.2f,%.2f;%s]",
-			coords, width, height, image_name
-		))
-		return true
-	end
-
-	-- El GLB se muestra como modelo real; la chica usa su retrato oficial
-	-- hasta disponer de una conversión GLB/mesh sin extensiones no verificadas.
 	if preview_mode == "male" then
-		add_male_preview(3.75, 1.98, 1.50, 3.20, "preview_male")
-		table.insert(fs, "label[3.88,5.02;CHICO NEXORA]")
+		if not add_avatar("nexora_player_preview.png", 3.76, 1.91, 1.55, 2.72) then
+			table.insert(fs, "label[3.72,3.17;VISTA PREVIA NO DISPONIBLE]")
+		end
+		table.insert(fs, "label[3.87,4.82;CHICO NEXORA]")
 	elseif preview_mode == "female" then
-		add_female_preview(4.03, 1.98, 1.26, 2.75)
-		table.insert(fs, "label[3.85,5.02;CHICA NEXORA]")
+		if not add_avatar("nexora_preview_female.png", 3.83, 1.91, 1.48, 2.72) then
+			add_avatar("nexora_player_preview.png", 3.83, 1.91, 1.48, 2.72)
+		end
+		table.insert(fs, "label[3.78,4.82;CHICA NEXORA]")
 	else
-		add_male_preview(3.30, 2.02, 1.12, 2.75, "preview_male_duo")
-		add_female_preview(4.55, 2.02, 1.22, 2.75)
-		table.insert(fs, "label[3.40,5.02;CHICO]")
-		table.insert(fs, "label[4.82,5.02;CHICA]")
+		local male_ok = add_avatar("nexora_player_preview.png", 3.37, 2.04, 1.02, 2.48)
+		local female_ok = add_avatar("nexora_preview_female.png", 4.63, 2.04, 1.02, 2.48)
+		if not male_ok and not female_ok and fallback_preview_available then
+			add_avatar("nexora_player_preview.png", 3.83, 1.91, 1.48, 2.72)
+		end
+		table.insert(fs, "label[3.45,4.82;CHICO]")
+		table.insert(fs, "label[4.72,4.82;CHICA]")
 	end
+	table.insert(fs, "label[4.06,5.20;VISTA PREVIA]")
+	table.insert(fs, "button[3.30,5.77;0.82,0.56;avatar_male;CHICO]")
+	table.insert(fs, "button[4.24,5.77;0.82,0.56;avatar_female;CHICA]")
+	table.insert(fs, "button[5.18,5.77;0.76,0.56;avatar_duo;DÚO]")
 
-	-- Selector visual persistente: solo cambia la vista previa, no el modelo del jugador.
-	table.insert(fs, "button[3.28,5.86;0.82,0.58;avatar_male;CHICO]")
-	table.insert(fs, "button[4.22,5.86;0.82,0.58;avatar_female;CHICA]")
-	table.insert(fs, "button[5.16,5.86;0.82,0.58;avatar_duo;DUO]")
-
-	local equipment_slots = {
-		{list = "armor_head", label = "CASCO", y = 1.58},
-		{list = "armor_chest", label = "PECHO", y = 2.58},
-		{list = "armor_legs", label = "PIERNAS", y = 3.58},
-		{list = "armor_feet", label = "BOTAS", y = 4.58},
-	}
-	for _, entry in ipairs(equipment_slots) do
-		local point = layout_point(left_slot_x, entry.y)
-		append_inventory_list(fs, entry.list, point, 1, 1)
-		table.insert(fs, string.format(
-			"label[%.2f,%.2f;%s]", equipment_label_x, entry.y + 0.34, entry.label
-		))
-	end
-
-	local offhand_point = layout_point(left_slot_x, 5.58)
-	append_inventory_list(fs, "offhand", offhand_point, 1, 1)
-	table.insert(fs, string.format("label[%.2f,5.92;MANO SEC.]", equipment_label_x))
-
-	local craft_point = layout_point(6.62, 2.35)
+	-- Cuadrícula real de fabricación 2x2 y su casilla real de resultado.
+	local craft_point = layout_point(6.62, 2.34)
 	append_inventory_list(fs, "craft", craft_point, 2, 2)
 	local result_point = layout_point(10.12, 3.02)
 	append_inventory_list(fs, "craftpreview", result_point, 1, 1)
 
+	-- Inventario principal: índices 10-36 (27 ranuras); barra rápida: índices 1-9.
 	local main_point = layout_point(inventory_x, 7.62)
 	append_inventory_list(fs, "main", main_point, 9, 3, 9)
 	local hotbar_point = layout_point(inventory_x, 11.82)
 	append_inventory_list(fs, "main", hotbar_point, 9, 1)
 
-	local inv = player and player:get_inventory()
 	if inv then
 		for _, entry in ipairs(equipment_slots) do
-			slot_tooltip(fs, inv, entry.list, 1, layout_point(left_slot_x, entry.y))
+			slot_tooltip(fs, inv, entry.list, 1, equipment_points[entry.list])
 		end
 		slot_tooltip(fs, inv, "offhand", 1, offhand_point)
 
 		for index = 1, 4 do
 			local col = (index - 1) % 2
 			local row = math.floor((index - 1) / 2)
-			local point = grid_point(craft_point.x, craft_point.y, col, row)
-			slot_tooltip(fs, inv, "craft", index, point)
+			slot_tooltip(fs, inv, "craft", index,
+				grid_point(craft_point.x, craft_point.y, col, row))
 		end
 		slot_tooltip(fs, inv, "craftpreview", 1, result_point)
 
 		for row = 0, 2 do
 			for col = 0, 8 do
 				local index = 10 + row * 9 + col
-				local point = grid_point(main_point.x, main_point.y, col, row)
-				slot_tooltip(fs, inv, "main", index, point)
+				slot_tooltip(fs, inv, "main", index,
+					grid_point(main_point.x, main_point.y, col, row))
 			end
 		end
 		for col = 0, 8 do
-			local point = grid_point(hotbar_point.x, hotbar_point.y, col, 0)
-			slot_tooltip(fs, inv, "main", col + 1, point)
+			slot_tooltip(fs, inv, "main", col + 1,
+				grid_point(hotbar_point.x, hotbar_point.y, col, 0))
 		end
 	end
 	return table.concat(fs)
 end
+
 -- Abre el mismo inventario mediante un formulario con nombre propio.
 -- Esto permite comprobar la interfaz aunque la tecla asignada no responda.
 local function open_player_inventory(player)
