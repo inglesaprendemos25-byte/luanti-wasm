@@ -1,5 +1,7 @@
 -- NEXORA CORE: generacion procedural optimizada para cada zona.
--- El juego selecciona singlenode; NEXORA construye terreno, arboles y vegetacion.
+-- El juego selecciona singlenode; NEXORA construye terreno, costas, mar y vegetacion.
+
+local SEA_LEVEL = 12
 
 local function coordinate_roll(x, z, salt)
 	local n = (x * 374761393 + z * 668265263 + salt * 1442695041) % 2147483647
@@ -83,6 +85,12 @@ local tree_types = {
 	{trunk = "nexora_core:log_dark_oak", leaf = "nexora_core:leaves_dark_oak", style = "dark", height = 6},
 	{trunk = "nexora_core:log_mangrove", leaf = "nexora_core:leaves_mangrove", style = "mangrove", height = 6},
 }
+local palm_tree = {
+	trunk = "nexora_core:mar_palm_log",
+	leaf = "nexora_core:mar_palm_leaves",
+	style = "palm",
+	height = 7,
+}
 
 minetest.register_on_generated(function(minp, maxp)
 	local vm, emin, emax = minetest.get_mapgen_object("voxelmanip")
@@ -97,6 +105,35 @@ minetest.register_on_generated(function(minp, maxp)
 	local c_stone = safe_content_id("nexora_core:stone", "air")
 	local c_dirt = safe_content_id("nexora_core:dirt", "nexora_core:stone")
 	local c_grass = safe_content_id("nexora_core:grass", "nexora_core:dirt")
+	local c_water = safe_content_id("nexora_core:water_source", "air")
+	local c_beach_sand = safe_content_id("nexora_core:mar_sand", "nexora_core:dirt")
+	local c_seabed_sand = safe_content_id("nexora_core:mar_sand_wet", "nexora_core:dirt")
+	local c_granulated_sand = safe_content_id("nexora_core:mar_sand_granulated", "nexora_core:mar_sand_wet")
+	local c_littoral_rock = safe_content_id("nexora_core:mar_littoral_rock", "nexora_core:stone")
+	local c_algae = safe_content_id("nexora_core:mar_algae", "air")
+	local c_sea_fern = safe_content_id("nexora_core:mar_sea_fern", "air")
+	local c_sea_star = safe_content_id("nexora_core:mar_sea_star", "air")
+	local c_palm_leaf = safe_content_id("nexora_core:mar_palm_leaf", "nexora_core:mar_palm_leaves")
+	local c_palm_copa = safe_content_id("nexora_core:mar_palm_leaves", "nexora_core:leaves")
+	local c_shell_sand = safe_content_id("nexora_core:mar_sand_shells", "nexora_core:dirt")
+	local c_sea_rock = safe_content_id("nexora_core:mar_sea_rock", "nexora_core:stone")
+	local c_reef_rock = safe_content_id("nexora_core:mar_reef_rock", "nexora_core:stone")
+	local c_coral_red = safe_content_id("nexora_core:mar_coral_red", "nexora_core:stone")
+	local c_coral_blue = safe_content_id("nexora_core:mar_coral_blue", "nexora_core:stone")
+	local c_seagrass = safe_content_id("nexora_core:mar_seagrass", "air")
+	local c_kelp = safe_content_id("nexora_core:mar_kelp", "air")
+	local c_anemone = safe_content_id("nexora_core:mar_anemone", "air")
+	local c_sponge = safe_content_id("nexora_core:mar_sponge", "nexora_core:stone")
+	local c_coastal_shrub = safe_content_id("nexora_core:mar_coastal_shrub", "nexora_core:bush")
+	local c_shell = safe_content_id("nexora_core:mar_shell", "air")
+	local c_foam = safe_content_id("nexora_core:mar_sea_foam", "air")
+	local c_driftwood = safe_content_id("nexora_core:mar_driftwood", "nexora_core:wood")
+	local c_coconut = safe_content_id("nexora_core:mar_coconut", "air")
+	local c_mangrove_roots = safe_content_id("nexora_core:mar_mangrove_roots", "nexora_core:wood")
+	local palm_ids = {
+		leaf = c_palm_leaf,
+		trunk = safe_content_id("nexora_core:mar_palm_log", "nexora_core:wood"),
+	}
 	-- El arbusto base se registra en nodes.lua con este nombre.
 	local c_bush = safe_content_id("nexora_core:bush", "air")
 	local tree_ids = {}
@@ -145,14 +182,13 @@ minetest.register_on_generated(function(minp, maxp)
 		emerald = safe_content_id("nexora_core:mineral_ores_emerald_ore", "nexora_core:stone"),
 	}
 
-	-- Guardar una altura por columna evita recalcular el ruido durante la decoracion.
-	local heights = {}
+	-- Guardar altura y tipo de costa por columna para no recalcular el ruido.
+	local heights, ocean_columns, beach_columns = {}, {}, {}
 	for x = minp.x, maxp.x do
-		heights[x] = {}
+		heights[x], ocean_columns[x], beach_columns[x] = {}, {}, {}
 		for z = minp.z, maxp.z do
 			local surface_y = get_surface_y(x, z)
-			-- La Capital tiene una plaza amplia y abierta, no una cubeta.
-			-- El anillo exterior sube gradualmente hasta recuperar el relieve natural.
+			-- La Capital mantiene su plaza amplia y segura.
 			local capital_radius = math.max(math.abs(x), math.abs(z))
 			if capital_radius <= 24 then
 				surface_y = 16
@@ -160,12 +196,36 @@ minetest.register_on_generated(function(minp, maxp)
 				local transition = smoothstep((capital_radius - 24) / 16)
 				surface_y = math.floor(lerp(16, surface_y, transition) + 0.5)
 			end
+
+			-- Costa irregular: la linea de playa varia con el ruido, no forma un circulo perfecto.
+			local distance = math.sqrt(x * x + z * z)
+			local coast_edge = 78
+				+ interpolated_noise(x, z, 120, 211) * 17
+				+ interpolated_noise(x, z, 48, 239) * 5
+			local is_ocean, is_beach = false, false
+			if capital_radius > 40 then
+				local beach_start = coast_edge - 11
+				local ocean_start = coast_edge + 6
+				if distance >= beach_start and distance <= ocean_start then
+					local shore_blend = smoothstep((distance - beach_start) / (ocean_start - beach_start))
+					surface_y = math.floor(lerp(surface_y, SEA_LEVEL - 1, shore_blend) + 0.5)
+					is_beach = true
+				elseif distance > ocean_start then
+					is_ocean = true
+					local depth = distance - ocean_start
+					local seabed_noise = interpolated_noise(x, z, 32, 281) * 1.2
+					surface_y = math.max(2, math.floor(SEA_LEVEL - 1
+						- math.min(9, depth * 0.14) + seabed_noise + 0.5))
+				end
+			end
 			heights[x][z] = surface_y
+			ocean_columns[x][z] = is_ocean
+			beach_columns[x][z] = is_beach
 
 			for y = minp.y, maxp.y do
 				local index = area:index(x, y, z)
 				if y < surface_y - 3 then
-					-- Menas distribuidas en profundidad con una semilla determinista por bloque.
+					-- Menas distribuidas en profundidad con semilla determinista.
 					local ore_seed = (x * 73856093 + y * 19349663 + z * 83492791 + 17 * 1442695041) % 2147483647
 					ore_seed = (ore_seed * 48271) % 2147483647
 					local ore_roll = ore_seed % 10000
@@ -182,10 +242,19 @@ minetest.register_on_generated(function(minp, maxp)
 					else
 						data[index] = c_stone
 					end
+				elseif is_ocean and y <= surface_y then
+					local sand_roll = coordinate_roll(x, z, 991)
+					data[index] = sand_roll < 80 and c_granulated_sand or c_seabed_sand
+				elseif is_ocean and y <= SEA_LEVEL then
+					data[index] = c_water
+				elseif is_ocean then
+					data[index] = c_air
+				elseif is_beach and y >= surface_y - 2 and y <= surface_y then
+					data[index] = c_beach_sand
 				elseif y < surface_y then
 					data[index] = c_dirt
 				elseif y == surface_y then
-					data[index] = c_grass
+					data[index] = is_beach and c_beach_sand or c_grass
 				else
 					data[index] = c_air
 				end
@@ -224,7 +293,25 @@ minetest.register_on_generated(function(minp, maxp)
 			set_voxel(x + dx, top + dy, z + dz, leaf_id, true)
 		end
 
-		if spec.style == "pine" then
+		if spec.style == "palm" then
+			-- Copa en abanico con ocho hojas largas alrededor del tronco.
+			local directions = {
+				{1, 0}, {-1, 0}, {0, 1}, {0, -1},
+				{1, 1}, {1, -1}, {-1, 1}, {-1, -1},
+			}
+			leaf(0, 1, 0)
+			set_voxel(x, top + 1, z, c_palm_copa, true)
+			for _, direction in ipairs(directions) do
+				for step = 1, 4 do
+					local dx, dz = direction[1] * step, direction[2] * step
+					leaf(dx, 1 - math.floor(step / 3), dz)
+					if step >= 2 then
+						leaf(dx - direction[1], -math.floor(step / 3), dz - direction[2])
+					end
+				end
+			end
+			set_voxel(x + 1, top - 1, z, c_coconut, true)
+		elseif spec.style == "pine" then
 			for layer = 1, 6 do
 				local radius = math.min(3, math.max(1, math.floor((7 - layer) / 1.5)))
 				for dx = -radius, radius do
@@ -262,10 +349,58 @@ minetest.register_on_generated(function(minp, maxp)
 	for x = minp.x + 3, maxp.x - 3 do
 		for z = minp.z + 3, maxp.z - 3 do
 			local surface_y = heights[x][z]
+			local is_ocean = ocean_columns[x][z]
+			local is_beach = beach_columns[x][z]
 			local outside_spawn_clear = math.abs(x) > 8 or math.abs(z) > 8
 			if outside_spawn_clear and surface_y >= minp.y and surface_y <= maxp.y then
 				local roll = coordinate_roll(x, z, 19)
-				if roll < 5 then
+				if is_ocean then
+					-- Arrecifes y praderas submarinas en aguas poco y medianamente profundas.
+					if roll < 8 then
+						set_voxel(x, surface_y + 1, z, c_sea_star, false)
+					elseif surface_y >= 7 and roll < 23 then
+						set_voxel(x, surface_y + 1, z, c_coral_red, false)
+					elseif surface_y >= 7 and roll < 38 then
+						set_voxel(x, surface_y + 1, z, c_coral_blue, false)
+					elseif roll < 87 then
+						set_voxel(x, surface_y + 1, z, c_seagrass, false)
+					elseif roll < 100 then
+						set_voxel(x, surface_y + 1, z, c_algae, false)
+					elseif roll < 115 then
+						set_voxel(x, surface_y + 1, z, c_sea_fern, false)
+					elseif roll < 129 then
+						set_voxel(x, surface_y + 1, z, c_anemone, false)
+					elseif roll < 145 then
+						set_voxel(x, surface_y + 1, z, c_kelp, false)
+						if surface_y + 2 < SEA_LEVEL then
+							set_voxel(x, surface_y + 2, z, c_kelp, false)
+						end
+					elseif roll < 154 then
+						set_voxel(x, surface_y + 1, z, c_sponge, false)
+					elseif roll < 170 then
+						set_voxel(x, surface_y + 1, z, c_reef_rock, false)
+					elseif roll < 182 then
+						set_voxel(x, surface_y + 1, z, c_sea_rock, false)
+					elseif surface_y >= 9 and roll < 190 then
+						set_voxel(x, surface_y + 1, z, c_mangrove_roots, false)
+					end
+				elseif is_beach then
+					if roll < 14 then
+						build_tree(x, surface_y, z, palm_tree, palm_ids.leaf, palm_ids.trunk)
+					elseif roll < 70 then
+						set_voxel(x, surface_y + 1, z, c_coastal_shrub, true)
+					elseif roll < 118 then
+						set_voxel(x, surface_y + 1, z, c_shell, true)
+					elseif roll < 134 then
+						set_voxel(x, surface_y + 1, z, c_foam, true)
+					elseif roll < 146 then
+						set_voxel(x, surface_y + 1, z, c_driftwood, true)
+					elseif roll < 164 then
+						set_voxel(x, surface_y + 1, z, c_littoral_rock, true)
+					elseif roll < 190 then
+						set_voxel(x, surface_y + 1, z, c_coastal_grass, true)
+					end
+				elseif roll < 5 then
 					local index = (coordinate_roll(x, z, 47) % #tree_types) + 1
 					build_tree(x, surface_y, z, tree_types[index], tree_ids[index].leaf, tree_ids[index].trunk)
 				elseif roll < 30 then
@@ -292,4 +427,4 @@ minetest.register_on_generated(function(minp, maxp)
 	vm:write_to_map()
 end)
 
-minetest.log("action", "[NEXORA] Generador: arboles, arbustos, flores, hongos, cactus y cultivos por zona.")
+minetest.log("action", "[NEXORA] Generador: capital, costa irregular, oceano, arrecifes, playas y palmeras.")

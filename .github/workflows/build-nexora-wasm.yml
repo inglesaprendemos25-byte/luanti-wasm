@@ -192,6 +192,7 @@ jobs:
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/nodes.lua' > /tmp/nexora-nodes.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/inventory.lua' > /tmp/nexora-inventory.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/mapgen.lua' > /tmp/nexora-mapgen.lua
+          tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/marine.lua' > /tmp/nexora-marine.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/inventory_ui.lua' > /tmp/nexora-inventory-ui.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/crafting_station.lua' > /tmp/nexora-crafting-station.lua
           tar --zstd -xOf wasmgame/site/engine/packs/nexora.pack --wildcards '*luanti/games/nexora/mods/nexora_core/tools.lua' > /tmp/nexora-tools.lua
@@ -285,7 +286,17 @@ jobs:
           grep -Fq 'hud_elem_type="compass"' /tmp/nexora-hud.lua
           grep -Fq 'enable_minimap = true' /tmp/nexora-minetest.conf
           grep -Fq 'minimap_shape_round = true' /tmp/nexora-minetest.conf
+          test -s /tmp/nexora-marine.lua
           grep -Fq 'local function coordinate_roll(x, z, salt)' /tmp/nexora-mapgen.lua
+          grep -Fq 'local SEA_LEVEL = 12' /tmp/nexora-mapgen.lua
+          grep -Fq 'local coast_edge = 78' /tmp/nexora-mapgen.lua
+          grep -Fq 'style = "palm"' /tmp/nexora-mapgen.lua
+          grep -Fq 'mar_coral_red' /tmp/nexora-mapgen.lua
+          grep -Fq 'nexora_mar_agua_superficial.png' /tmp/nexora-nodes.lua
+          grep -Fq 'waving = 3' /tmp/nexora-nodes.lua
+          grep -Fq 'register_swimmer("mar_fish_clown"' /tmp/nexora-marine.lua
+          grep -Fq 'NEXORA: peces y tortugas del océano' /tmp/nexora-marine.lua
+          grep -Fq 'mar_palm_log' /tmp/nexora-marine.lua
           grep -Fq 'local function interpolated_noise(x, z, cell_size, salt)' /tmp/nexora-mapgen.lua
           grep -Fq 'local function get_surface_y(x, z)' /tmp/nexora-mapgen.lua
           if grep -Fq 'height_noise' /tmp/nexora-mapgen.lua; then
@@ -363,6 +374,27 @@ jobs:
           grep -Fq 'textures/nexora_hud_temperature_marker.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_compass_rose.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_compass_needle.png' /tmp/nexora-pack-contents.txt
+          python3 - /tmp/nexora-pack-contents.txt <<'PYSEA'
+          import pathlib, sys
+          entries = pathlib.Path(sys.argv[1]).read_text(encoding='utf-8').splitlines()
+          names = [
+              'nexora_mar_agua_profunda.png', 'nexora_mar_agua_superficial.png', 'nexora_mar_agua_turquesa.png',
+              'nexora_mar_alga_verde.png', 'nexora_mar_anemona_marina.png', 'nexora_mar_arbusto_costero.png',
+              'nexora_mar_arena_clara.png', 'nexora_mar_arena_con_conchas.png', 'nexora_mar_arena_granulada.png',
+              'nexora_mar_arena_humeda.png', 'nexora_mar_cangrejo.png', 'nexora_mar_coco.png', 'nexora_mar_concha.png',
+              'nexora_mar_coral_azul.png', 'nexora_mar_coral_rojo.png', 'nexora_mar_esponja_marina.png',
+              'nexora_mar_espuma_ola.png', 'nexora_mar_estrella_mar.png', 'nexora_mar_helecho_marino.png',
+              'nexora_mar_hierba_costa.png', 'nexora_mar_hoja_palmera.png', 'nexora_mar_kelp.png',
+              'nexora_mar_madera_arrastrada.png', 'nexora_mar_palmera_copa.png', 'nexora_mar_palmera_tronco_lateral.png',
+              'nexora_mar_palmera_tronco_superior.png', 'nexora_mar_pasto_marino.png', 'nexora_mar_pez_azul.png',
+              'nexora_mar_pez_globo.png', 'nexora_mar_pez_payaso.png', 'nexora_mar_pez_tropical.png',
+              'nexora_mar_raices_manglar.png', 'nexora_mar_roca_coralina.png', 'nexora_mar_roca_litoral.png',
+              'nexora_mar_roca_marina.png', 'nexora_mar_tortuga_marina.png',
+          ]
+          missing = [name for name in names if not any(entry.endswith('/textures/' + name) for entry in entries)]
+          if missing: raise SystemExit('Faltan texturas del bioma marino: ' + ', '.join(missing))
+          print('Las 36 texturas 16x16 del bioma marino están dentro de nexora.pack.')
+          PYSEA
           grep -Fq 'textures/nexora_hud_effect_empty.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_tool_pick_wood.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_tool_pick_stone.png' /tmp/nexora-pack-contents.txt

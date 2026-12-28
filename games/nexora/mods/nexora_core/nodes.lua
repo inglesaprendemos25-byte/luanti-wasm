@@ -281,11 +281,12 @@ local water_flowing = modname .. ":water_flowing"
 minetest.register_node(water_flowing, {
 	description = "Agua NEXORA en movimiento",
 	drawtype = "flowingliquid",
-	tiles = {"nexora_water.png"},
+	tiles = {"nexora_mar_agua_profunda.png"},
 	special_tiles = {
-		{name = "nexora_water.png", backface_culling = false},
-		{name = "nexora_water.png", backface_culling = true},
+		{name = "nexora_mar_agua_superficial.png", backface_culling = false},
+		{name = "nexora_mar_agua_turquesa.png", backface_culling = true},
 	},
+	waving = 3,
 	use_texture_alpha = "blend",
 	paramtype = "light",
 	paramtype2 = "flowingliquid",
@@ -308,10 +309,11 @@ minetest.register_node(water_flowing, {
 minetest.register_node(water_source, {
 	description = "Agua NEXORA",
 	drawtype = "liquid",
-	tiles = {"nexora_water.png"},
+	tiles = {"nexora_mar_agua_profunda.png"},
 	special_tiles = {
-		{name = "nexora_water.png", backface_culling = false},
+		{name = "nexora_mar_agua_superficial.png", backface_culling = false},
 	},
+	waving = 3,
 	use_texture_alpha = "blend",
 	paramtype = "light",
 	walkable = false,
