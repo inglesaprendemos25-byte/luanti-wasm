@@ -302,7 +302,7 @@ jobs:
           grep -Fq 'MAX_ENERGY = 100' /tmp/nexora-survival.lua
           grep -Fq 'api.apply_physics' /tmp/nexora-survival.lua
           grep -Fq 'api.set_respawn_point' /tmp/nexora-survival.lua
-          grep -Fq 'nexora_hud_food_full.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_food_full_gloss.png' /tmp/nexora-survival.lua
           grep -Fq 'liquidtype = "source"' /tmp/nexora-nodes.lua
           grep -Fq 'nexora_water.png' /tmp/nexora-nodes.lua
           grep -Fq 'nexora_spawn_well_v2' /tmp/nexora-inventory.lua
