@@ -535,7 +535,7 @@ local function update_icon_row(player, prefix, value, left_offset, y_offset,
 			hud_elem_type = "image",
 			position = {x = 0.5, y = 1},
 			alignment = {x = 0, y = -1},
-			offset = {x = left_offset + ((slot - 1) * 20), y = y_offset},
+			offset = {x = left_offset + ((slot - 1) * 22), y = y_offset},
 			scale = {x = 1, y = 1},
 			text = texture,
 			z_index = 15,
@@ -564,10 +564,10 @@ local function update_oxygen_hud(player)
 	local display_breath = clamp(math.floor((breath / breath_max) * 11 + 0.5), 0, 11)
 	ensure_hud_element(player, "oxygen_bar", {
 		hud_elem_type = "statbar", position = {x = 0.5, y = 1},
-		alignment = {x = 0, y = -1}, offset = {x = 30, y = -160},
-		direction = 0, text = "nexora_hud_air_full.png",
-		text2 = "nexora_hud_air_empty.png", number = display_breath,
-		item = 11, size = {x = 16, y = 16}, z_index = 16,
+		alignment = {x = 0, y = -1}, offset = {x = 20, y = -165},
+		direction = 0, text = "nexora_hud_oxygen_full_gloss.png",
+		text2 = "nexora_hud_oxygen_empty_gloss.png", number = display_breath,
+		item = 11, size = {x = 22, y = 22}, z_index = 16,
 		name = "NEXORA underwater oxygen",
 	})
 	change_hud_element(player, "oxygen_bar", "number", display_breath)
@@ -604,20 +604,20 @@ local function update_hud(player)
 			math.floor(pos.x + 0.5), math.floor(pos.y + 0.5), math.floor(pos.z + 0.5))
 		ensure_hud_element(player, "coords_panel", {
 			hud_elem_type = "image", position = {x = 0, y = 0},
-			alignment = {x = 0, y = 0}, offset = {x = 12, y = 12},
-			scale = {x = 1, y = 1}, text = "nexora_hud_panel_world.png",
-			z_index = -20, name = "NEXORA coordinates panel",
+			alignment = {x = 0, y = 0}, offset = {x = 10, y = 10},
+			scale = {x = 1, y = 1}, text = "nexora_hud_coords_gloss.png",
+			z_index = -20, name = "NEXORA glossy coordinates panel",
 		})
 		ensure_hud_element(player, "coords_title", {
 			hud_elem_type = "text", position = {x = 0, y = 0},
-			alignment = {x = 0, y = 0}, offset = {x = 25, y = 25},
+			alignment = {x = 0, y = 0}, offset = {x = 108, y = 29},
 			text = "COORDENADAS", number = 0xF4F7FA, size = {x = 1, y = 1},
 			z_index = 20, name = "NEXORA coordinates title",
 		})
 		ensure_hud_element(player, "coords_values", {
 			hud_elem_type = "text", position = {x = 0, y = 0},
-			alignment = {x = 0, y = 0}, offset = {x = 25, y = 49},
-			text = coordinates, number = 0xF4F7FA, size = {x = 1, y = 1},
+			alignment = {x = 0, y = 0}, offset = {x = 108, y = 60},
+			text = coordinates, number = 0xF4F7FA, size = {x = 1.05, y = 1},
 			z_index = 20, name = "NEXORA coordinates values",
 		})
 		change_hud_element(player, "coords_values", "text", coordinates)
@@ -652,7 +652,7 @@ local function update_hud(player)
 		alignment = {x = -1, y = 1},
 		offset = {x = -224, y = 24},
 		scale = {x = 1, y = 1},
-		text = "nexora_hud_bolt.png",
+		text = "nexora_hud_energy_gloss.png",
 		z_index = 20,
 		name = "NEXORA energy icon",
 	})
@@ -689,7 +689,7 @@ local function update_hud(player)
 		alignment = {x = -1, y = 1},
 		offset = {x = -224, y = 24},
 		scale = {x = 1, y = 1},
-		text = "nexora_hud_thermometer.png",
+		text = "nexora_hud_temperature_gloss.png",
 		z_index = 20,
 		name = "NEXORA temperature icon",
 	})
@@ -727,15 +727,15 @@ local function update_hud(player)
 	})
 
 	-- Cuatro filas de iconos PNG, centradas y separadas de la hotbar.
-	update_icon_row(player, "health_icon", health, -210, -137,
-		"nexora_hud_heart_full.png", "nexora_hud_heart_half.png",
-		"nexora_hud_heart_empty.png", "health")
-	update_icon_row(player, "hunger_icon", hunger, 30, -137,
-		"nexora_hud_food_full.png", "nexora_hud_food_half.png",
-		"nexora_hud_food_empty.png", "hunger")
-	update_icon_row(player, "armor_icon", armor, -210, -160,
-		"nexora_hud_armor_full.png", "nexora_hud_armor_half.png",
-		"nexora_hud_armor_empty.png", "armor")
+	update_icon_row(player, "health_icon", health, -245, -137,
+		"nexora_hud_heart_full_gloss.png", "nexora_hud_heart_half_gloss.png",
+		"nexora_hud_heart_empty_gloss.png", "health")
+	update_icon_row(player, "hunger_icon", hunger, 20, -137,
+		"nexora_hud_food_full_gloss.png", "nexora_hud_food_half_gloss.png",
+		"nexora_hud_food_empty_gloss.png", "hunger")
+	update_icon_row(player, "armor_icon", armor, -245, -165,
+		"nexora_hud_armor_full_gloss.png", "nexora_hud_armor_half_gloss.png",
+		"nexora_hud_armor_empty_gloss.png", "armor")
 	update_oxygen_hud(player)
 
 	-- Se conserva el minimapa circular y su rosa cardinal N/E/S/O.

@@ -83,6 +83,21 @@ jobs:
           test -s /tmp/nexora-hud-assets/nexora_hud_compass_needle.png
           test -s /tmp/nexora-hud-assets/nexora_hud_effect_empty.png
           test -s /tmp/nexora-hud-assets/nexora_hud_temperature_gradient.png
+          # PNG transparentes del HUD 3D, derivados de la plancha visual.
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_heart_full_gloss.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_heart_half_gloss.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_heart_empty_gloss.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_food_full_gloss.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_food_half_gloss.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_food_empty_gloss.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_oxygen_full_gloss.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_oxygen_empty_gloss.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_armor_full_gloss.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_armor_half_gloss.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_armor_empty_gloss.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_coords_gloss.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_energy_gloss.png
+          test -s games/nexora/mods/nexora_core/textures/nexora_hud_temperature_gloss.png
           find games/nexora/mods/nexora_core -type f -name '*.lua' -print0 | xargs -0 -r -n1 luac5.1 -p
           test -s games/nexora/mods/nexora_core/textures/nexora_char.png
           grep -Fq 'description = "Pico de madera NEXORA"' games/nexora/mods/nexora_core/tools.lua
@@ -352,6 +367,20 @@ jobs:
           grep -Fq 'textures/nexora_tool_pick_wood.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_tool_pick_stone.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_recipe_book.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_heart_full_gloss.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_heart_half_gloss.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_heart_empty_gloss.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_food_full_gloss.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_food_half_gloss.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_food_empty_gloss.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_oxygen_full_gloss.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_oxygen_empty_gloss.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_armor_full_gloss.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_armor_half_gloss.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_armor_empty_gloss.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_coords_gloss.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_energy_gloss.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_temperature_gloss.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_player_preview.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_preview_female.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_ui_helmet.png' /tmp/nexora-pack-contents.txt
