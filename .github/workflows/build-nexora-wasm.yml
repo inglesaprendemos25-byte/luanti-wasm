@@ -70,6 +70,8 @@ jobs:
           python3 games/nexora/assets/generate_hud_assets.py /tmp/nexora-hud-assets
           test -s /tmp/nexora-hud-assets/nexora_hud_heart_full.png
           test -s /tmp/nexora-hud-assets/nexora_hud_heart_half.png
+          test -s /tmp/nexora-hud-assets/nexora_hud_air_full.png
+          test -s /tmp/nexora-hud-assets/nexora_hud_air_empty.png
           test -s /tmp/nexora-hud-assets/nexora_hud_food_half.png
           test -s /tmp/nexora-hud-assets/nexora_hud_drop_half.png
           test -s /tmp/nexora-hud-assets/nexora_hud_armor_full.png
@@ -223,7 +225,7 @@ jobs:
           grep -Fq 'local function find_safe_surface_spawn' /tmp/nexora-inventory.lua
           grep -Fq 'nexora_safe_spawn_v10' /tmp/nexora-inventory.lua
           grep -Fq 'nexora_hud_heart_full.png' /tmp/nexora-survival.lua
-          grep -Fq 'nexora_hud_drop_full.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_air_full.png' /tmp/nexora-survival.lua
           grep -Fq 'nexora_hud_temperature_gradient.png' /tmp/nexora-survival.lua
           grep -Fq 'api.add_experience' /tmp/nexora-survival.lua
           grep -Fq 'register_on_dignode' /tmp/nexora-survival.lua
@@ -234,7 +236,7 @@ jobs:
           grep -Fq 'local function update_icon_row' /tmp/nexora-survival.lua
           grep -Fq 'nexora_hud_heart_half.png' /tmp/nexora-survival.lua
           grep -Fq 'nexora_hud_food_half.png' /tmp/nexora-survival.lua
-          grep -Fq 'nexora_hud_drop_half.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_air_empty.png' /tmp/nexora-survival.lua
           grep -Fq 'nexora_hud_armor_full.png' /tmp/nexora-survival.lua
           grep -Fq 'local add_ok, new_id = pcall' /tmp/nexora-survival.lua
           python3 - /tmp/nexora-survival.lua <<'PY'
@@ -276,7 +278,12 @@ jobs:
           fi
           grep -Fqx 'disable_settings = enable_damage,creative_mode' /tmp/nexora-game.conf
           grep -Fqx 'disabled_settings = !enable_damage,creative_mode' /tmp/nexora-game.conf
-          grep -Fq 'MAX_HYDRATION = 20' /tmp/nexora-survival.lua
+          grep -Fq 'local function is_head_underwater(player)' /tmp/nexora-survival.lua
+          grep -Fq 'COORDENADAS' /tmp/nexora-survival.lua
+          if grep -Eiq 'hydration|dehydration|cantimplora|sed=' /tmp/nexora-survival.lua; then
+            echo "ERROR: NEXORA aún contiene mecánica de hidratación." >&2
+            exit 1
+          fi
           grep -Fq 'MAX_ENERGY = 100' /tmp/nexora-survival.lua
           grep -Fq 'api.apply_physics' /tmp/nexora-survival.lua
           grep -Fq 'api.set_respawn_point' /tmp/nexora-survival.lua
@@ -300,14 +307,13 @@ jobs:
           grep -Fq 'textures/nexora_hud_heart_empty.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_heart_half.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_food_half.png' /tmp/nexora-pack-contents.txt
-          grep -Fq 'textures/nexora_hud_drop_half.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_armor_full.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_armor_half.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_armor_empty.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_food_full.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_food_empty.png' /tmp/nexora-pack-contents.txt
-          grep -Fq 'textures/nexora_hud_drop_full.png' /tmp/nexora-pack-contents.txt
-          grep -Fq 'textures/nexora_hud_drop_empty.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_air_full.png' /tmp/nexora-pack-contents.txt
+          grep -Fq 'textures/nexora_hud_air_empty.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_shield_full.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_shield_empty.png' /tmp/nexora-pack-contents.txt
           grep -Fq 'textures/nexora_hud_bolt.png' /tmp/nexora-pack-contents.txt
