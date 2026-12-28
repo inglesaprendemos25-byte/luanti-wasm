@@ -50,6 +50,8 @@ local function image(player,key,texture,pos,align,offset,z,scale)
 	ensure(player,key,{hud_elem_type="image",position=pos,alignment=align or {x=0,y=0},
 		offset=offset or {x=0,y=0},scale=scale or {x=1,y=1},text=texture,
 		z_index=z or 10,name="NEXORA "..key})
+	-- ensure() conserva el ID; cambiar text actualiza corazones, hambre y efectos en vivo.
+	change(player,key,"text",texture)
 end
 local function label(player,key,value,pos,align,offset,color,size,z)
 	ensure(player,key,{hud_elem_type="text",position=pos,alignment=align or {x=0,y=0},
