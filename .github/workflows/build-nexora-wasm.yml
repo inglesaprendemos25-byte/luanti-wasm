@@ -239,8 +239,8 @@ jobs:
           grep -Fq 'local function safe_content_id(name, fallback)' /tmp/nexora-mapgen.lua
           grep -Fq 'local function find_safe_surface_spawn' /tmp/nexora-inventory.lua
           grep -Fq 'nexora_safe_spawn_v10' /tmp/nexora-inventory.lua
-          grep -Fq 'nexora_hud_heart_full.png' /tmp/nexora-survival.lua
-          grep -Fq 'nexora_hud_air_full.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_heart_full_gloss.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_oxygen_full_gloss.png' /tmp/nexora-survival.lua
           grep -Fq 'nexora_hud_temperature_gradient.png' /tmp/nexora-survival.lua
           grep -Fq 'api.add_experience' /tmp/nexora-survival.lua
           grep -Fq 'register_on_dignode' /tmp/nexora-survival.lua
@@ -249,10 +249,10 @@ jobs:
           grep -Fq 'local function hud_vector2(value, defaults)' /tmp/nexora-survival.lua
           grep -Fq 'local function sanitize_hud_definition(definition)' /tmp/nexora-survival.lua
           grep -Fq 'local function update_icon_row' /tmp/nexora-survival.lua
-          grep -Fq 'nexora_hud_heart_half.png' /tmp/nexora-survival.lua
-          grep -Fq 'nexora_hud_food_half.png' /tmp/nexora-survival.lua
-          grep -Fq 'nexora_hud_air_empty.png' /tmp/nexora-survival.lua
-          grep -Fq 'nexora_hud_armor_full.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_heart_half_gloss.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_food_half_gloss.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_oxygen_empty_gloss.png' /tmp/nexora-survival.lua
+          grep -Fq 'nexora_hud_armor_full_gloss.png' /tmp/nexora-survival.lua
           grep -Fq 'local add_ok, new_id = pcall' /tmp/nexora-survival.lua
           python3 - /tmp/nexora-survival.lua <<'PY'
           import pathlib
