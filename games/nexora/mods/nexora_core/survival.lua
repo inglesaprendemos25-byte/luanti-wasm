@@ -1,5 +1,5 @@
 -- NEXORA SURVIVAL: controlador central de necesidades del jugador.
--- Salud: 20 HP nativos. Hambre e hidratacion: 20. Energia: 100.
+-- Salud: 20 HP nativos, hambre, energia, temperatura y oxigeno subacuatico.
 -- La temperatura se muestra solo cuando sale de la zona de confort.
 -- Este modulo centraliza los cambios de fisica para evitar que varios sistemas
 -- de NEXORA se sobrescriban entre si.
@@ -7,19 +7,14 @@
 local modname = minetest.get_current_modname() or "nexora_core"
 
 local MAX_HUNGER = 20
-local MAX_HYDRATION = 20
 local MAX_ENERGY = 100
 local HUNGER_INTERVAL = 60
 local STARVATION_INTERVAL = 8
-local DEHYDRATION_INTERVAL = 10
 local REGEN_THRESHOLD_HUNGER = 18
-local REGEN_THRESHOLD_HYDRATION = 14
 local REGEN_DELAY = 10
 local REGEN_INTERVAL = 10
 local HUD_INTERVAL = 0.5
 local SAVE_INTERVAL = 5
-local EMPTY_CANTEEN = modname .. ":canteen_empty"
-local WATER_CANTEEN = modname .. ":canteen_water"
 
 local players = {}
 local hud = {}
@@ -77,14 +72,6 @@ local function set_hunger(player, value)
 	local result = math.floor(clamp(tonumber(value) or 0, 0, MAX_HUNGER))
 	player:get_meta():set_int("nexora_hunger", result)
 	return result
-end
-
-local function get_hydration(player)
-	return math.floor(get_meta_value(player, "nexora_hydration", MAX_HYDRATION, MAX_HYDRATION) + 0.5)
-end
-
-local function set_hydration(player, value)
-	return math.floor(set_meta_value(player, "nexora_hydration", MAX_HYDRATION, value) + 0.5)
 end
 
 local function get_energy(player)
@@ -184,6 +171,18 @@ local function is_in_water(player)
 	return false
 end
 
+-- Mostrar oxigeno solo cuando los ojos del personaje estan bajo el agua.
+local function is_head_underwater(player)
+	local pos = player:get_pos()
+	if not pos then return false end
+	local properties = player:get_properties() or {}
+	local eye_height = tonumber(properties.eye_height) or 1.625
+	local node, def = get_node_at(pos, math.max(0.8, eye_height - 0.15))
+	return node ~= nil and def ~= nil
+		and minetest.get_item_group(node.name, "water") > 0
+		and def.liquidtype ~= "none"
+end
+
 local function get_ambient_temperature(player, in_water)
 	local pos = player:get_pos()
 	local heat = 50
@@ -222,17 +221,6 @@ local function add_hunger(player, amount)
 	return true
 end
 
-local function add_hydration(player, amount)
-	if not player or not player:is_player() then return false end
-	amount = math.max(0, tonumber(amount) or 0)
-	if amount <= 0 then return false end
-	local current = get_meta_value(player, "nexora_hydration", MAX_HYDRATION, MAX_HYDRATION)
-	local next_value = math.min(MAX_HYDRATION, current + amount)
-	if next_value <= current then return false end
-	set_hydration(player, next_value)
-	return true
-end
-
 local function add_energy(player, amount)
 	if not player or not player:is_player() then return false end
 	amount = tonumber(amount) or 0
@@ -264,11 +252,6 @@ function api.get_hunger(player)
 	return get_hunger(player)
 end
 
-function api.get_hydration(player)
-	if not player or not player:is_player() then return 0 end
-	return get_hydration(player)
-end
-
 function api.get_energy(player)
 	if not player or not player:is_player() then return 0 end
 	return math.floor(get_energy(player) + 0.5)
@@ -281,10 +264,6 @@ end
 
 function api.add_hunger(player, amount)
 	return add_hunger(player, amount)
-end
-
-function api.add_hydration(player, amount)
-	return add_hydration(player, amount)
 end
 
 function api.add_energy(player, amount)
@@ -525,6 +504,15 @@ local function change_hud_element(player, key, field, value)
 	end
 end
 
+local function remove_hud_element(player, key)
+	local name = player:get_player_name()
+	local player_hud = hud[name]
+	local id = player_hud and player_hud[key]
+	if not id then return end
+	pcall(function() player:hud_remove(id) end)
+	player_hud[key] = nil
+end
+
 local function icon_texture_for_value(value, slot, full_texture, half_texture, empty_texture)
 	local filled_icons = clamp(tonumber(value) or 0, 0, 20) / 2
 	if filled_icons >= slot then
@@ -561,12 +549,35 @@ local function update_icon_row(player, prefix, value, left_offset, y_offset,
 	end
 end
 
+local function update_oxygen_hud(player)
+	if not is_head_underwater(player) then
+		remove_hud_element(player, "oxygen_bar")
+		return
+	end
+	local properties = player:get_properties() or {}
+	local breath_max = math.max(1, tonumber(properties.breath_max) or 11)
+	local breath = breath_max
+	if type(player.get_breath) == "function" then
+		local ok, current = pcall(function() return player:get_breath() end)
+		if ok then breath = clamp(tonumber(current) or breath_max, 0, breath_max) end
+	end
+	local display_breath = clamp(math.floor((breath / breath_max) * 11 + 0.5), 0, 11)
+	ensure_hud_element(player, "oxygen_bar", {
+		hud_elem_type = "statbar", position = {x = 0.5, y = 1},
+		alignment = {x = 0, y = -1}, offset = {x = 30, y = -160},
+		direction = 0, text = "nexora_hud_air_full.png",
+		text2 = "nexora_hud_air_empty.png", number = display_breath,
+		item = 11, size = {x = 16, y = 16}, z_index = 16,
+		name = "NEXORA underwater oxygen",
+	})
+	change_hud_element(player, "oxygen_bar", "number", display_breath)
+end
+
 local function update_hud(player)
 	if not player or not player:is_player() then return end
 
 	local meta = player:get_meta()
 	local hunger = get_hunger(player)
-	local hydration = get_hydration(player)
 	local energy = math.floor(get_energy(player) + 0.5)
 	local temperature = get_body_temperature(player)
 	local health = clamp(player:get_hp(), 0, 20)
@@ -585,6 +596,32 @@ local function update_hud(player)
 	local temperature_c = math.floor(20 + ((temperature - 50) * 0.6) + 0.5)
 	local temperature_text = string.format("TEMPERATURA  %d °C", temperature_c)
 	local energy_text = string.format("ENERGIA  %d%%", energy)
+
+	-- Tarjeta de coordenadas en la esquina superior izquierda.
+	local pos = player:get_pos()
+	if pos then
+		local coordinates = string.format("X %d   Y %d   Z %d",
+			math.floor(pos.x + 0.5), math.floor(pos.y + 0.5), math.floor(pos.z + 0.5))
+		ensure_hud_element(player, "coords_panel", {
+			hud_elem_type = "image", position = {x = 0, y = 0},
+			alignment = {x = 0, y = 0}, offset = {x = 12, y = 12},
+			scale = {x = 1, y = 1}, text = "nexora_hud_panel_world.png",
+			z_index = -20, name = "NEXORA coordinates panel",
+		})
+		ensure_hud_element(player, "coords_title", {
+			hud_elem_type = "text", position = {x = 0, y = 0},
+			alignment = {x = 0, y = 0}, offset = {x = 25, y = 25},
+			text = "COORDENADAS", number = 0xF4F7FA, size = {x = 1, y = 1},
+			z_index = 20, name = "NEXORA coordinates title",
+		})
+		ensure_hud_element(player, "coords_values", {
+			hud_elem_type = "text", position = {x = 0, y = 0},
+			alignment = {x = 0, y = 0}, offset = {x = 25, y = 49},
+			text = coordinates, number = 0xF4F7FA, size = {x = 1, y = 1},
+			z_index = 20, name = "NEXORA coordinates values",
+		})
+		change_hud_element(player, "coords_values", "text", coordinates)
+	end
 
 	-- Tarjeta de energia debajo del minimapa, en el espacio antes ocupado por datos.
 	ensure_hud_element(player, "panel_energy", {
@@ -699,9 +736,7 @@ local function update_hud(player)
 	update_icon_row(player, "armor_icon", armor, -210, -160,
 		"nexora_hud_armor_full.png", "nexora_hud_armor_half.png",
 		"nexora_hud_armor_empty.png", "armor")
-	update_icon_row(player, "hydration_icon", hydration, 30, -160,
-		"nexora_hud_drop_full.png", "nexora_hud_drop_half.png",
-		"nexora_hud_drop_empty.png", "hydration")
+	update_oxygen_hud(player)
 
 	-- Se conserva el minimapa circular y su rosa cardinal N/E/S/O.
 	ensure_hud_element(player, "compass_rose", {
@@ -767,21 +802,15 @@ local function reset_player_survival(player)
 	local meta = player:get_meta()
 	set_hunger(player, MAX_HUNGER)
 	meta:set_int("nexora_hunger_initialized", 1)
-	set_hydration(player, MAX_HYDRATION)
-	meta:set_int("nexora_hydration_initialized", 1)
 	set_energy(player, MAX_ENERGY)
 	meta:set_int("nexora_energy_initialized", 1)
 	set_body_temperature(player, 50)
 	meta:set_int("nexora_body_temperature_initialized", 1)
 	meta:set_float("nexora_hunger_elapsed", 0)
-	meta:set_float("nexora_hydration_elapsed", 0)
 	meta:set_float("nexora_starvation_elapsed", 0)
-	meta:set_float("nexora_dehydration_elapsed", 0)
 	players[name] = {
 		hunger_elapsed = 0,
-		hydration_elapsed = 0,
 		starvation_elapsed = 0,
-		dehydration_elapsed = 0,
 		regen_wait = 0,
 		regen_elapsed = 0,
 		hud_elapsed = 0,
@@ -819,43 +848,13 @@ minetest.register_on_dignode(function(pos, oldnode, digger)
 end)
 
 minetest.register_craftitem(modname .. ":berries", {
-	description = "Bayas silvestres (+5 hambre, +1 sed)",
+	description = "Bayas silvestres (+5 hambre)",
 	inventory_image = "nexora_bush.png",
 	stack_max = 99,
 	on_use = function(itemstack, user)
 		if user and user:is_player() then
 			local improved = add_hunger(user, 5)
-			local hydrated = add_hydration(user, 1)
-			if improved or hydrated then
-				itemstack:take_item()
-			end
-		end
-		return itemstack
-	end,
-})
-
-minetest.register_craftitem(EMPTY_CANTEEN, {
-	description = "Cantimplora vacia (rellenar en agua)",
-	inventory_image = "nexora_wood_top.png",
-	stack_max = 1,
-})
-
-minetest.register_craftitem(WATER_CANTEEN, {
-	description = "Cantimplora de agua (+8 sed, 3 usos)",
-	inventory_image = "nexora_water.png",
-	stack_max = 1,
-	on_use = function(itemstack, user)
-		if not user or not user:is_player() then return itemstack end
-		local charges = itemstack:get_meta():get_int("charges")
-		if charges <= 0 then charges = 3 end
-		if add_hydration(user, 8) then
-			charges = charges - 1
-			if charges <= 0 then
-				itemstack:set_name(EMPTY_CANTEEN)
-				itemstack:get_meta():set_int("charges", 0)
-			else
-				itemstack:get_meta():set_int("charges", charges)
-			end
+			if improved then itemstack:take_item() end
 		end
 		return itemstack
 	end,
@@ -869,15 +868,12 @@ local function create_player_state(player)
 	local name = player:get_player_name()
 	local meta = player:get_meta()
 	get_hunger(player)
-	get_meta_value(player, "nexora_hydration", MAX_HYDRATION, MAX_HYDRATION)
 	get_meta_value(player, "nexora_energy", MAX_ENERGY, MAX_ENERGY)
 	get_meta_value(player, "nexora_body_temperature", 100, 50)
 
 	local state = {
 		hunger_elapsed = clamp(meta:get_float("nexora_hunger_elapsed"), 0, HUNGER_INTERVAL - 0.01),
-		hydration_elapsed = clamp(meta:get_float("nexora_hydration_elapsed"), 0, 0.99),
 		starvation_elapsed = clamp(meta:get_float("nexora_starvation_elapsed"), 0, STARVATION_INTERVAL - 0.01),
-		dehydration_elapsed = clamp(meta:get_float("nexora_dehydration_elapsed"), 0, DEHYDRATION_INTERVAL - 0.01),
 		regen_wait = 0,
 		regen_elapsed = 0,
 		hud_elapsed = 0,
@@ -928,9 +924,7 @@ minetest.register_on_leaveplayer(function(player)
 	if state then
 		local meta = player:get_meta()
 		meta:set_float("nexora_hunger_elapsed", state.hunger_elapsed or 0)
-		meta:set_float("nexora_hydration_elapsed", state.hydration_elapsed or 0)
 		meta:set_float("nexora_starvation_elapsed", state.starvation_elapsed or 0)
-		meta:set_float("nexora_dehydration_elapsed", state.dehydration_elapsed or 0)
 		meta:set_float("nexora_energy", state.energy or get_energy(player))
 		meta:set_float("nexora_body_temperature", state.body_temperature or get_body_temperature(player))
 	end
@@ -1025,19 +1019,6 @@ minetest.register_globalstep(function(dtime)
 			if hunger > 0 then set_hunger(player, hunger - 1) end
 		end
 
-		-- Hidratacion: consumo base mas rapido al correr, nadar o sufrir calor.
-		local hydration_rate = 1 / 180
-		if sprinting then hydration_rate = hydration_rate + 1 / 90 end
-		if swimming then hydration_rate = hydration_rate + 1 / 80 end
-		if hot then hydration_rate = hydration_rate + 1 / 90 end
-		state.hydration_elapsed = state.hydration_elapsed + dtime * hydration_rate
-		while state.hydration_elapsed >= 1 do
-			state.hydration_elapsed = state.hydration_elapsed - 1
-			local hydration = get_hydration(player)
-			if hydration > 0 then set_hydration(player, hydration - 1) end
-		end
-
-		-- El hambre y la deshidratacion causan dano solo cuando llegan a cero.
 		if get_hunger(player) <= 0 then
 			state.starvation_elapsed = state.starvation_elapsed + dtime
 			while state.starvation_elapsed >= STARVATION_INTERVAL do
@@ -1051,26 +1032,12 @@ minetest.register_globalstep(function(dtime)
 			state.starvation_elapsed = 0
 		end
 
-		if get_hydration(player) <= 0 then
-			state.dehydration_elapsed = state.dehydration_elapsed + dtime
-			while state.dehydration_elapsed >= DEHYDRATION_INTERVAL do
-				state.dehydration_elapsed = state.dehydration_elapsed - DEHYDRATION_INTERVAL
-				local hp = player:get_hp()
-				if hp > 0 then
-					player:set_hp(hp - 1, {type = "set_hp", custom_type = modname .. ":dehydration"})
-				end
-			end
-		else
-			state.dehydration_elapsed = 0
-		end
-
-		-- La salud se recupera cuando ambas necesidades estan suficientemente altas.
+		-- La salud se recupera con hambre suficiente y temperatura confortable.
 		local hp = player:get_hp()
 		local properties = player:get_properties() or {}
 		local hp_max = properties.hp_max or 20
 		local can_regenerate = hp > 0 and hp < hp_max
 			and get_hunger(player) >= REGEN_THRESHOLD_HUNGER
-			and get_hydration(player) >= REGEN_THRESHOLD_HYDRATION
 			and not cold_or_hot
 		if can_regenerate then
 			if state.regen_wait > 0 then
@@ -1099,9 +1066,7 @@ minetest.register_globalstep(function(dtime)
 		if state.save_elapsed >= SAVE_INTERVAL then
 			state.save_elapsed = 0
 			meta:set_float("nexora_hunger_elapsed", state.hunger_elapsed)
-			meta:set_float("nexora_hydration_elapsed", state.hydration_elapsed)
 			meta:set_float("nexora_starvation_elapsed", state.starvation_elapsed)
-			meta:set_float("nexora_dehydration_elapsed", state.dehydration_elapsed)
 			meta:set_float("nexora_energy", state.energy)
 			meta:set_float("nexora_body_temperature", state.body_temperature)
 		end
@@ -1120,18 +1085,19 @@ minetest.register_chatcommand("nexora_survival", {
 		local temperature = get_body_temperature(player)
 		local status = temperature < 35 and "FRIO" or (temperature > 65 and "CALOR" or "NORMAL")
 		local message = string.format(
-			"NEXORA | salud=%d/20 | hambre=%d/20 | sed=%d/20 | energia=%d/100 | temperatura=%.1f (%s) | posicion Y=%.2f | conservar inventario=%s",
+			"NEXORA | salud=%d/20 | hambre=%d/20 | energia=%d/100 | temperatura=%.1f (%s) | posicion X=%.2f Y=%.2f Z=%.2f | conservar inventario=%s",
 			hp,
 			get_hunger(player),
-			get_hydration(player),
 			math.floor(get_energy(player) + 0.5),
 			temperature,
 			status,
+			pos and pos.x or 0,
 			pos and pos.y or 0,
+			pos and pos.z or 0,
 			api.keep_inventory_on_death(player) and "SI" or "NO"
 		)
 		return true, message
 	end,
 })
 
-minetest.log("action", "[NEXORA] Supervivencia central: salud, hambre, hidratacion, energia, temperatura, cantimplora y HUD cargados.")
+minetest.log("action", "[NEXORA] Supervivencia: salud, hambre, energia, temperatura, coordenadas y oxigeno subacuatico.")
