@@ -131,6 +131,24 @@ SHIELD = [
     "0000000000000000",
     "0000000000000000",
 ]
+AIR_BUBBLE = [
+    "0000000000000000",
+    "0000001111000000",
+    "0000111111100000",
+    "0001111111110000",
+    "0011111111111000",
+    "0011111111111000",
+    "0111111111111100",
+    "0111111111111100",
+    "0111111111111100",
+    "0011111111111000",
+    "0011111111111000",
+    "0001111111110000",
+    "0000111111100000",
+    "0000011111000000",
+    "0000001100000000",
+    "0000000000000000",
+]
 
 ARMOR = [
     "0000000000000000",
@@ -196,6 +214,8 @@ icon_from_mask("nexora_hud_food_empty.png", FOOD, "#53606c", empty=True)
 icon_from_mask("nexora_hud_drop_full.png", DROP, "#48b9ee")
 icon_from_mask("nexora_hud_drop_half.png", DROP, "#48b9ee", half=True)
 icon_from_mask("nexora_hud_drop_empty.png", DROP, "#53606c", empty=True)
+icon_from_mask("nexora_hud_air_full.png", AIR_BUBBLE, "#69cde9", accent="#e5faff")
+icon_from_mask("nexora_hud_air_empty.png", AIR_BUBBLE, "#53606c", empty=True)
 icon_from_mask("nexora_hud_armor_full.png", ARMOR, "#9bc9e2", accent="#d4e7f2")
 icon_from_mask("nexora_hud_armor_half.png", ARMOR, "#9bc9e2", half=True, accent="#d4e7f2")
 icon_from_mask("nexora_hud_armor_empty.png", ARMOR, "#53606c", empty=True)
@@ -370,6 +390,7 @@ expected = [
     "nexora_hud_heart_full.png", "nexora_hud_heart_half.png", "nexora_hud_heart_empty.png",
     "nexora_hud_food_full.png", "nexora_hud_food_half.png", "nexora_hud_food_empty.png",
     "nexora_hud_drop_full.png", "nexora_hud_drop_half.png", "nexora_hud_drop_empty.png",
+    "nexora_hud_air_full.png", "nexora_hud_air_empty.png",
     "nexora_hud_armor_full.png", "nexora_hud_armor_half.png", "nexora_hud_armor_empty.png",
     "nexora_hud_shield_full.png", "nexora_hud_shield_empty.png",
     "nexora_hud_bolt.png", "nexora_hud_thermometer.png",
