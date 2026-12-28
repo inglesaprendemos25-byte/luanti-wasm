@@ -318,7 +318,7 @@ jobs:
           grep -Fq 'api.set_respawn_point' /tmp/nexora-survival.lua
           grep -Fq 'nexora_hud_food_full_gloss.png' /tmp/nexora-hud.lua
           grep -Fq 'liquidtype = "source"' /tmp/nexora-nodes.lua
-          grep -Fq 'nexora_water.png' /tmp/nexora-nodes.lua
+          grep -Fq 'nexora_mar_agua_profunda.png' /tmp/nexora-nodes.lua
           grep -Fq 'nexora_spawn_well_v2' /tmp/nexora-inventory.lua
           grep -Fq 'SAFE_SPAWN_VERSION = 10' /tmp/nexora-inventory.lua
           grep -Fq 'local SPAWN_POS = {x = 0, y = SPAWN_SURFACE_Y + 0.5, z = 0}' /tmp/nexora-inventory.lua
