@@ -282,7 +282,7 @@ jobs:
             echo "ERROR: el HUD contiene el antiguo texto plano de sed/energia." >&2
             exit 1
           fi
-          grep -Fq 'hud_elem_type = "compass"' /tmp/nexora-hud.lua
+          grep -Fq 'hud_elem_type="compass"' /tmp/nexora-hud.lua
           grep -Fq 'enable_minimap = true' /tmp/nexora-minetest.conf
           grep -Fq 'minimap_shape_round = true' /tmp/nexora-minetest.conf
           grep -Fq 'local function coordinate_roll(x, z, salt)' /tmp/nexora-mapgen.lua
