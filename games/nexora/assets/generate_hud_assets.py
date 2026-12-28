@@ -248,10 +248,10 @@ def rounded_panel(name, width, height):
     write_png(name, width, height, pixels)
 
 
-rounded_panel("nexora_hud_panel_mission.png", 222, 82)
-rounded_panel("nexora_hud_panel_world.png", 194, 78)
-rounded_panel("nexora_hud_panel_effects.png", 174, 62)
-rounded_panel("nexora_hud_panel_meter.png", 240, 64)
+rounded_panel("nexora_hud_panel_mission.png", 276, 82)
+rounded_panel("nexora_hud_panel_world.png", 260, 68)
+rounded_panel("nexora_hud_panel_effects.png", 240, 104)
+rounded_panel("nexora_hud_panel_meter.png", 280, 76)
 
 
 def segment(name, width, height, color):

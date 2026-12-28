@@ -17,6 +17,7 @@ if active_mapgen ~= "singlenode" then
 end
 
 dofile(modpath .. "/nodes.lua")
+dofile(modpath .. "/hud.lua")
 dofile(modpath .. "/survival.lua")
 dofile(modpath .. "/flora.lua")
 dofile(modpath .. "/crafting.lua")
