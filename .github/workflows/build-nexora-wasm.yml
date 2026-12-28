@@ -229,7 +229,7 @@ jobs:
                   raise SystemExit(f'{name}: la textura debe medir 16x16')
           print('Texturas de adoquín y espada verificadas.')
           PYCRAFT
-          grep -Fq 'nexora_recipe_book.png' /tmp/nexora-inventory-ui.lua
+          grep -Fq 'nexora_recipe_book.png' /tmp/nexora-crafting-station.lua
           grep -Fq 'nexora_tool_pick_wood.png' /tmp/nexora-tools.lua
           grep -Fq 'nexora_tool_pick_stone.png' /tmp/nexora-tools.lua
           grep -Fq 'nexora_player_preview.png' /tmp/nexora-inventory-ui.lua
