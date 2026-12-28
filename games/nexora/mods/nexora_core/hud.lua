@@ -116,9 +116,11 @@ local function draw_world(player,data)
 	local pos,align={x=1,y=0.19},{x=-1,y=1}
 	panel(player,"panel_world","nexora_hud_panel_world.png",pos,align,{x=-12,y=10})
 	local biome=tostring(data.biome or "Desconocido"); if #biome>18 then biome=string.sub(biome,1,18) end
+	local coordinates=data.position or {}
+	local position_text=string.format("POS  X %d   Z %d",
+		math.floor((tonumber(coordinates.x) or 0)+0.5),math.floor((tonumber(coordinates.z) or 0)+0.5))
 	label(player,"world_biome","BIOMA  "..biome,pos,align,{x=-226,y=32},0xD5E6F0,{x=0.82,y=1})
-	label(player,"world_altitude",string.format("ALTITUD  Y %d",math.floor(tonumber(data.altitude) or 0)),
-		pos,align,{x=-226,y=53},0x9FD9F0,{x=0.8,y=1})
+	label(player,"world_position",position_text,pos,align,{x=-226,y=53},0x9FD9F0,{x=0.8,y=1})
 end
 local function draw_energy(player,data)
 	local pos,align={x=1,y=0.30},{x=-1,y=1}
