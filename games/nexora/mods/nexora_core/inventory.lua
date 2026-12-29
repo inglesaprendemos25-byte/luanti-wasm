@@ -3,17 +3,18 @@
 
 local modname = minetest.get_current_modname() or "nexora_core"
 
--- La Capital usa la misma altura base del relieve: superficie en Y=16.
--- El jugador aparece con los pies justo sobre la cara superior del cesped.
-local SPAWN_SURFACE_Y = 16
-local SPAWN_POS = {x = 0, y = SPAWN_SURFACE_Y + 0.5, z = 0}
+-- El inicio de NEXORA queda en la playa, junto al océano al este.
+-- La Capital continúa en el centro; el muelle conecta la playa con el mar.
+local SPAWN_SURFACE_Y = 15
+local SPAWN_POS = {x = 64, y = SPAWN_SURFACE_Y + 0.5, z = 0}
 local EMPTY_START_VERSION = 4
-local SAFE_SPAWN_VERSION = 10
+local SAFE_SPAWN_VERSION = 11
 local spawn_requests = {}
 local spawn_well_pending = {}
 local spawn_request_serial = 0
-local SPAWN_MIN = {x = -32, y = 0, z = -32}
-local SPAWN_MAX = {x = 32, y = 40, z = 32}
+local SPAWN_MIN = {x = 16, y = 0, z = -48}
+local SPAWN_MAX = {x = 112, y = 40, z = 48}
+local world_storage = minetest.get_mod_storage()
 
 local function stop_player_motion(player)
 	-- ObjectRef:set_velocity es solo para Lua entities; en jugadores no funciona.
@@ -27,26 +28,99 @@ local function stop_player_motion(player)
 end
 
 local function prepare_spawn_platform()
-	-- Plaza segura amplia: 49 x 49 bloques al nivel de la superficie.
-	-- Asi el terreno natural no deja paredes altas alrededor del punto inicial.
-	for x = -24, 24 do
-		for z = -24, 24 do
-			for y = 7, SPAWN_SURFACE_Y - 2 do
-				minetest.set_node({x = x, y = y, z = z}, {name = modname .. ":stone"})
-			end
-			minetest.set_node({x = x, y = SPAWN_SURFACE_Y - 1, z = z}, {name = modname .. ":dirt"})
-			minetest.set_node({x = x, y = SPAWN_SURFACE_Y, z = z}, {name = modname .. ":grass"})
+	-- Solo se prepara una vez por mundo. La bahía permite ver el mar incluso
+	-- si el jugador ya tenía guardado un terreno generado antes del bioma marino.
+	if world_storage:get_int("nexora_coastal_spawn_v1") == 1 then
+		return
+	end
 
-			-- Se despeja el volumen vertical completo de la plaza.
-			for y = SPAWN_SURFACE_Y + 1, SPAWN_SURFACE_Y + 20 do
+	local water_source = modname .. ":water_source"
+	local wet_sand = modname .. ":mar_sand_wet"
+	local coral_red = modname .. ":mar_coral_red"
+	local coral_blue = modname .. ":mar_coral_blue"
+	local seagrass = modname .. ":mar_seagrass"
+	local kelp = modname .. ":mar_kelp"
+
+	-- Bahía irregular al este de la playa. Se genera en la franja exterior
+	-- de la Capital para no modificar la plaza central ni el terreno de inicio.
+	for z = -18, 18 do
+		local water_start = 78 + math.floor(math.sin(z * 0.17) * 2
+			+ math.sin(z * 0.41))
+		for x = water_start, 104 do
+			local depth = x - water_start
+			local seabed_y = math.max(5, 10 - math.floor(depth * 0.13)
+				+ math.floor(math.sin(x * 0.23 + z * 0.31) * 1.2))
+
+			minetest.set_node({x = x, y = seabed_y, z = z}, {name = wet_sand})
+			for y = seabed_y + 1, 12 do
+				minetest.set_node({x = x, y = y, z = z}, {name = water_source})
+			end
+			for y = 13, 22 do
+				minetest.set_node({x = x, y = y, z = z}, {name = "air"})
+			end
+
+			-- Vegetación y coral dispersos para que la bahía no se vea vacía.
+			local reef_roll = (x * 73 + z * 151 + 9001) % 100
+			if reef_roll < 5 then
+				minetest.set_node({x = x, y = seabed_y + 1, z = z}, {name = coral_red})
+			elseif reef_roll < 9 then
+				minetest.set_node({x = x, y = seabed_y + 1, z = z}, {name = coral_blue})
+			elseif reef_roll < 29 then
+				minetest.set_node({x = x, y = seabed_y + 1, z = z}, {name = seagrass})
+			elseif reef_roll < 34 and seabed_y + 2 <= 12 then
+				minetest.set_node({x = x, y = seabed_y + 1, z = z}, {name = kelp})
+				minetest.set_node({x = x, y = seabed_y + 2, z = z}, {name = kelp})
+			end
+		end
+	end
+
+	-- Muelle de roble desde la playa hasta el agua, con plataforma terminal.
+	for x = 64, 90 do
+		for z = -1, 1 do
+			minetest.set_node({x = x, y = SPAWN_SURFACE_Y, z = z},
+				{name = modname .. ":plank_oak"})
+		end
+	end
+	for x = 90, 94 do
+		for z = -2, 2 do
+			minetest.set_node({x = x, y = SPAWN_SURFACE_Y, z = z},
+				{name = modname .. ":plank_oak"})
+		end
+	end
+
+	-- Pilares laterales visibles debajo del muelle y postes de baranda.
+	for x = 70, 88, 6 do
+		for _, z in ipairs({-1, 1}) do
+			for y = 8, SPAWN_SURFACE_Y - 1 do
+				minetest.set_node({x = x, y = y, z = z},
+					{name = modname .. ":log_oak"})
+			end
+		end
+	end
+	for x = 68, 88, 4 do
+		for _, z in ipairs({-2, 2}) do
+			minetest.set_node({x = x, y = SPAWN_SURFACE_Y + 1, z = z},
+				{name = modname .. ":log_oak"})
+		end
+	end
+
+	-- Despeja solo el pequeño espacio donde aparece el jugador.
+	for x = SPAWN_POS.x - 2, SPAWN_POS.x + 2 do
+		for z = SPAWN_POS.z - 2, SPAWN_POS.z + 2 do
+			for y = SPAWN_SURFACE_Y + 1, SPAWN_SURFACE_Y + 7 do
 				minetest.set_node({x = x, y = y, z = z}, {name = "air"})
 			end
 		end
 	end
 
+	world_storage:set_int("nexora_coastal_spawn_v1", 1)
 	if minetest.fix_light then
-		minetest.fix_light(SPAWN_MIN, SPAWN_MAX)
+		minetest.fix_light(
+			{x = 60, y = 5, z = -20},
+			{x = 106, y = 23, z = 20}
+		)
 	end
+	minetest.log("action", "[NEXORA] Bahia costera y muelle de inicio preparados junto al mar.")
 end
 
 local function is_safe_spawn_floor(pos)
@@ -161,18 +235,19 @@ end
 
 
 local function build_spawn_water_well(player)
-	if player:get_meta():get_int("nexora_spawn_well_v2") == 1 then return end
-	for x = 4, 6 do
+	if player:get_meta():get_int("nexora_spawn_well_v3") == 1 then return end
+	-- Fuente de agua dulce en la parte interior de la playa, junto al muelle.
+	for x = 55, 57 do
 		for z = -1, 1 do
-			minetest.set_node({x = x, y = SPAWN_SURFACE_Y - 1, z = z}, {name = modname .. ":stone"})
-			if x == 5 and z == 0 then
-				minetest.set_node({x = x, y = SPAWN_SURFACE_Y, z = z}, {name = modname .. ":water_source"})
+			minetest.set_node({x = x, y = 16, z = z}, {name = modname .. ":stone"})
+			if x == 56 and z == 0 then
+				minetest.set_node({x = x, y = 17, z = z}, {name = modname .. ":water_source"})
 			else
-				minetest.set_node({x = x, y = SPAWN_SURFACE_Y, z = z}, {name = modname .. ":stone"})
+				minetest.set_node({x = x, y = 17, z = z}, {name = modname .. ":stone"})
 			end
 		end
 	end
-	player:get_meta():set_int("nexora_spawn_well_v2", 1)
+	player:get_meta():set_int("nexora_spawn_well_v3", 1)
 end
 
 local function ensure_spawn_water_well(player)
@@ -234,12 +309,15 @@ local function move_to_safe_spawn(player, restore_health, create_platform, clear
 
 		local safe_pos = find_safe_surface_spawn(target_pos)
 		if not safe_pos then
-			minetest.log("warning", "[NEXORA] No se encontro suelo seguro en el punto solicitado; se usara la plataforma de la Capital.")
+			minetest.log("warning", "[NEXORA] No se encontro suelo seguro en la costa; se reconstruira el muelle.")
 			prepare_spawn_platform()
 			safe_pos = find_safe_surface_spawn(SPAWN_POS) or SPAWN_POS
 		end
 
 		current:set_pos(safe_pos)
+		if current.set_look_horizontal then
+			current:set_look_horizontal(-math.pi / 2)
+		end
 		stop_player_motion(current)
 		if survival_api and survival_api.apply_physics then
 			survival_api.apply_physics(current, {gravity = 1})
@@ -261,9 +339,9 @@ local function move_to_safe_spawn(player, restore_health, create_platform, clear
 			clear_initial_inventory(current)
 		end
 
-		current:get_meta():set_int("nexora_safe_spawn_v10", 1)
+		current:get_meta():set_int("nexora_safe_spawn_v" .. SAFE_SPAWN_VERSION, 1)
 		spawn_requests[player_name] = nil
-		minetest.log("action", "[NEXORA] Aparicion segura v10 sobre superficie completada para " .. player_name)
+		minetest.log("action", "[NEXORA] Aparicion segura costera v11 completada para " .. player_name)
 	end)
 
 	-- Si el mapa tarda en emerger, no se restaura la gravedad antes de colocar
@@ -303,8 +381,7 @@ minetest.register_on_joinplayer(function(player)
 		end
 	end
 
-	-- v9 repara la antigua depresion de la Capital y traslada al jugador
-	-- a la superficie nueva, incluso si ya tenia guardada la version v8.
+	-- v11 traslada a los jugadores existentes desde la Capital hasta la costa.
 	if meta:get_int("nexora_safe_spawn_v" .. SAFE_SPAWN_VERSION) ~= 1 then
 		move_to_safe_spawn(player, true, true, false)
 	else
