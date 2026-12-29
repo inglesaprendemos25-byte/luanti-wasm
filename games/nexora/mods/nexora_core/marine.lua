@@ -121,7 +121,15 @@ local function count_sea_life(pos, radius)
 	return count
 end
 
-local function register_swimmer(id, description, texture, speed, size)
+local function register_swimmer(id, description, texture, speed, size, catchable)
+	local catch_item = modname .. ":" .. id .. "_item"
+	if catchable then
+		minetest.register_craftitem(catch_item, {
+			description = description .. " (capturado)",
+			inventory_image = texture,
+			stack_max = 20,
+		})
+	end
 	minetest.register_entity(modname .. ":" .. id, {
 		description = description,
 		nexora_sea_life = true,
@@ -135,9 +143,20 @@ local function register_swimmer(id, description, texture, speed, size)
 			textures = {texture},
 			use_texture_alpha = true,
 			backface_culling = false,
-			pointable = false,
+			pointable = catchable == true,
 			static_save = false,
 		},
+		on_rightclick = catchable and function(self, clicker)
+			if not clicker or not clicker:is_player() then return end
+			local inv = clicker:get_inventory()
+			if not inv then return end
+			local leftover = inv:add_item("main", catch_item)
+			if leftover:is_empty() then
+				self.object:remove()
+			else
+				minetest.chat_send_player(clicker:get_player_name(), "No tienes espacio para guardar este pez.")
+			end
+		end or nil,
 		on_activate = function(self)
 			self.heading = math.random() * math.pi * 2
 			self.turn_timer = 0
@@ -169,10 +188,10 @@ local function register_swimmer(id, description, texture, speed, size)
 	})
 end
 
-register_swimmer("mar_fish_clown", "Pez payaso", "nexora_mar_pez_payaso.png", 0.65, 0.58)
-register_swimmer("mar_fish_blue", "Pez azul", "nexora_mar_pez_azul.png", 0.75, 0.58)
-register_swimmer("mar_fish_tropical", "Pez tropical", "nexora_mar_pez_tropical.png", 0.55, 0.62)
-register_swimmer("mar_fish_puffer", "Pez globo", "nexora_mar_pez_globo.png", 0.38, 0.66)
+register_swimmer("mar_fish_clown", "Pez payaso", "nexora_mar_pez_payaso.png", 0.65, 0.58, true)
+register_swimmer("mar_fish_blue", "Pez azul", "nexora_mar_pez_azul.png", 0.75, 0.58, true)
+register_swimmer("mar_fish_tropical", "Pez tropical", "nexora_mar_pez_tropical.png", 0.55, 0.62, true)
+register_swimmer("mar_fish_puffer", "Pez globo", "nexora_mar_pez_globo.png", 0.38, 0.66, true)
 register_swimmer("mar_turtle", "Tortuga marina", "nexora_mar_tortuga_marina.png", 0.28, 1.05)
 
 minetest.register_entity(modname .. ":mar_crab", {
