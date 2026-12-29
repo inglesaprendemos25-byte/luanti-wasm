@@ -89,7 +89,7 @@ local palm_tree = {
 	trunk = "nexora_core:mar_palm_log",
 	leaf = "nexora_core:mar_palm_leaves",
 	style = "palm",
-	height = 7,
+	height = 6,
 }
 
 minetest.register_on_generated(function(minp, maxp)
@@ -109,7 +109,6 @@ minetest.register_on_generated(function(minp, maxp)
 	local c_beach_sand = safe_content_id("nexora_core:mar_sand", "nexora_core:dirt")
 	local c_seabed_sand = safe_content_id("nexora_core:mar_sand_wet", "nexora_core:dirt")
 	local c_granulated_sand = safe_content_id("nexora_core:mar_sand_granulated", "nexora_core:mar_sand_wet")
-	local c_littoral_rock = safe_content_id("nexora_core:mar_littoral_rock", "nexora_core:stone")
 	local c_algae = safe_content_id("nexora_core:mar_algae", "air")
 	local c_sea_fern = safe_content_id("nexora_core:mar_sea_fern", "air")
 	local c_sea_star = safe_content_id("nexora_core:mar_sea_star", "air")
@@ -304,10 +303,8 @@ minetest.register_on_generated(function(minp, maxp)
 			for _, direction in ipairs(directions) do
 				for step = 1, 4 do
 					local dx, dz = direction[1] * step, direction[2] * step
-					leaf(dx, 1 - math.floor(step / 3), dz)
-					if step >= 2 then
-						leaf(dx - direction[1], -math.floor(step / 3), dz - direction[2])
-					end
+					-- Frondas mas ligeras, inclinadas hacia abajo y sin duplicar hojas.
+					leaf(dx, 1 - math.floor(step / 2), dz)
 				end
 			end
 			set_voxel(x + 1, top - 1, z, c_coconut, true)
@@ -356,48 +353,52 @@ minetest.register_on_generated(function(minp, maxp)
 				local roll = coordinate_roll(x, z, 19)
 				if is_ocean then
 					-- Arrecifes y praderas submarinas en aguas poco y medianamente profundas.
-					if roll < 8 then
+					if roll < 6 then
 						set_voxel(x, surface_y + 1, z, c_sea_star, false)
-					elseif surface_y >= 7 and roll < 23 then
+					elseif surface_y >= 7 and roll < 16 then
 						set_voxel(x, surface_y + 1, z, c_coral_red, false)
-					elseif surface_y >= 7 and roll < 38 then
+					elseif surface_y >= 7 and roll < 26 then
 						set_voxel(x, surface_y + 1, z, c_coral_blue, false)
-					elseif roll < 87 then
+					elseif roll < 72 then
 						set_voxel(x, surface_y + 1, z, c_seagrass, false)
-					elseif roll < 100 then
+					elseif roll < 84 then
 						set_voxel(x, surface_y + 1, z, c_algae, false)
-					elseif roll < 115 then
+					elseif roll < 96 then
 						set_voxel(x, surface_y + 1, z, c_sea_fern, false)
-					elseif roll < 129 then
+					elseif roll < 106 then
 						set_voxel(x, surface_y + 1, z, c_anemone, false)
-					elseif roll < 145 then
+					elseif roll < 122 then
 						set_voxel(x, surface_y + 1, z, c_kelp, false)
 						if surface_y + 2 < SEA_LEVEL then
 							set_voxel(x, surface_y + 2, z, c_kelp, false)
 						end
-					elseif roll < 154 then
+					elseif roll < 130 then
 						set_voxel(x, surface_y + 1, z, c_sponge, false)
-					elseif roll < 170 then
+					elseif roll < 143 then
 						set_voxel(x, surface_y + 1, z, c_reef_rock, false)
-					elseif roll < 182 then
+					elseif roll < 154 then
 						set_voxel(x, surface_y + 1, z, c_sea_rock, false)
-					elseif surface_y >= 9 and roll < 190 then
+					elseif surface_y >= 9 and roll < 160 then
 						set_voxel(x, surface_y + 1, z, c_mangrove_roots, false)
 					end
 				elseif is_beach then
-					if roll < 14 then
-						build_tree(x, surface_y, z, palm_tree, palm_ids.leaf, palm_ids.trunk)
-					elseif roll < 70 then
+					if roll < 10 then
+						local palm_spec = {
+							trunk = palm_tree.trunk,
+							leaf = palm_tree.leaf,
+							style = palm_tree.style,
+							height = 5 + (coordinate_roll(x, z, 1301) % 3),
+						}
+						build_tree(x, surface_y, z, palm_spec, palm_ids.leaf, palm_ids.trunk)
+					elseif roll < 32 then
 						set_voxel(x, surface_y + 1, z, c_coastal_shrub, true)
-					elseif roll < 118 then
+					elseif roll < 49 then
 						set_voxel(x, surface_y + 1, z, c_shell, true)
-					elseif roll < 134 then
+					elseif roll < 55 then
 						set_voxel(x, surface_y + 1, z, c_foam, true)
-					elseif roll < 146 then
+					elseif roll < 64 then
 						set_voxel(x, surface_y + 1, z, c_driftwood, true)
-					elseif roll < 164 then
-						set_voxel(x, surface_y + 1, z, c_littoral_rock, true)
-					elseif roll < 190 then
+					elseif roll < 99 then
 						set_voxel(x, surface_y + 1, z, c_coastal_grass, true)
 					end
 				elseif roll < 5 then
