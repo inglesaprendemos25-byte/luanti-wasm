@@ -301,9 +301,9 @@ minetest.register_on_generated(function(minp, maxp)
 			leaf(0, 1, 0)
 			set_voxel(x, top + 1, z, c_palm_copa, true)
 			for _, direction in ipairs(directions) do
-				for step = 1, 4 do
+				for step = 1, 3 do
 					local dx, dz = direction[1] * step, direction[2] * step
-					-- Frondas mas ligeras, inclinadas hacia abajo y sin duplicar hojas.
+					-- Frondas mas cortas para una copa abierta y proporcionada.
 					leaf(dx, 1 - math.floor(step / 2), dz)
 				end
 			end
@@ -387,7 +387,7 @@ minetest.register_on_generated(function(minp, maxp)
 							trunk = palm_tree.trunk,
 							leaf = palm_tree.leaf,
 							style = palm_tree.style,
-							height = 5 + (coordinate_roll(x, z, 1301) % 3),
+							height = 4 + (coordinate_roll(x, z, 1301) % 3),
 						}
 						build_tree(x, surface_y, z, palm_spec, palm_ids.leaf, palm_ids.trunk)
 					elseif roll < 32 then
