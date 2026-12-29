@@ -252,7 +252,7 @@ end
 
 local function ensure_spawn_water_well(player)
 	local name = player:get_player_name()
-	if player:get_meta():get_int("nexora_spawn_well_v2") == 1 or spawn_well_pending[name] then
+	if player:get_meta():get_int("nexora_spawn_well_v3") == 1 or spawn_well_pending[name] then
 		return
 	end
 	spawn_well_pending[name] = true
@@ -269,7 +269,7 @@ local function move_to_safe_spawn(player, restore_health, create_platform, clear
 	local survival_api = _G.nexora_core_api
 	local custom_spawn = survival_api and survival_api.get_respawn_point and survival_api.get_respawn_point(player)
 	local target_pos = (create_platform and SPAWN_POS) or custom_spawn or SPAWN_POS
-	local horizontal_radius = create_platform and 32 or 8
+	local horizontal_radius = create_platform and 48 or 8
 	local emerge_min = {
 		x = math.floor(target_pos.x) - horizontal_radius,
 		y = create_platform and 0 or math.floor(target_pos.y - 34),
@@ -402,4 +402,4 @@ minetest.register_on_respawnplayer(function(player)
 	return true
 end)
 
-minetest.log("action", "[NEXORA] Inventario vacio de 36 espacios y aparicion segura v10 sobre superficie cargados.")
+minetest.log("action", "[NEXORA] Inventario vacio de 36 espacios y aparicion segura costera v11 cargados.")
