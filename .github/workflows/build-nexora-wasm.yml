@@ -320,14 +320,19 @@ jobs:
           grep -Fq 'nexora_hud_food_full_gloss.png' /tmp/nexora-hud.lua
           grep -Fq 'liquidtype = "source"' /tmp/nexora-nodes.lua
           grep -Fq 'nexora_mar_agua_profunda.png' /tmp/nexora-nodes.lua
-          grep -Fq 'nexora_spawn_well_v2' /tmp/nexora-inventory.lua
-          grep -Fq 'SAFE_SPAWN_VERSION = 10' /tmp/nexora-inventory.lua
-          grep -Fq 'local SPAWN_POS = {x = 0, y = SPAWN_SURFACE_Y + 0.5, z = 0}' /tmp/nexora-inventory.lua
+          grep -Fq 'nexora_spawn_well_v3' /tmp/nexora-inventory.lua
+          grep -Fq 'SAFE_SPAWN_VERSION = 11' /tmp/nexora-inventory.lua
+          grep -Fq 'local SPAWN_POS = {x = 64, y = SPAWN_SURFACE_Y + 0.5, z = 0}' /tmp/nexora-inventory.lua
           grep -Fq 'local function is_surface_not_in_depression' /tmp/nexora-inventory.lua
           grep -Fq 'surface_y = 16' /tmp/nexora-mapgen.lua
-          grep -Fq 'for y = 7, SPAWN_SURFACE_Y - 2 do' /tmp/nexora-inventory.lua
-          grep -Fq 'for x = -24, 24 do' /tmp/nexora-inventory.lua
-          grep -Fq 'local horizontal_radius = create_platform and 32 or 8' /tmp/nexora-inventory.lua
+          grep -Fq 'local water_start = 78 +' /tmp/nexora-inventory.lua
+          grep -Fq 'for x = 64, 90 do' /tmp/nexora-inventory.lua
+          grep -Fq 'local horizontal_radius = create_platform and 48 or 8' /tmp/nexora-inventory.lua
+          grep -Fq 'local water_source = modname .. ":water_source"' /tmp/nexora-inventory.lua
+          grep -Fq 'nexora_coastal_spawn_v1' /tmp/nexora-inventory.lua
+          grep -Fq 'modname .. ":plank_oak"' /tmp/nexora-inventory.lua
+          grep -Fq 'current:set_look_horizontal(-math.pi / 2)' /tmp/nexora-inventory.lua
+          grep -Fq 'current:get_meta():set_int("nexora_safe_spawn_v" .. SAFE_SPAWN_VERSION, 1)' /tmp/nexora-inventory.lua
           grep -Fq 'local capital_radius = math.max(math.abs(x), math.abs(z))' /tmp/nexora-mapgen.lua
           grep -Fq 'capital_radius <= 24' /tmp/nexora-mapgen.lua
           grep -Fq 'capital_radius <= 40' /tmp/nexora-mapgen.lua
