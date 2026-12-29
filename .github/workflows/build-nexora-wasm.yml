@@ -288,6 +288,9 @@ jobs:
           grep -Fq 'enable_minimap = true' /tmp/nexora-minetest.conf
           grep -Fq 'minimap_shape_round = true' /tmp/nexora-minetest.conf
           test -s /tmp/nexora-marine.lua
+          test "$(grep -Fc 'use_texture_alpha = true' /tmp/nexora-marine.lua)" -eq 2
+          grep -Fq 'height = 5 + (coordinate_roll(x, z, 1301) % 3)' /tmp/nexora-mapgen.lua
+          grep -Fq 'elseif roll < 99 then' /tmp/nexora-mapgen.lua
           grep -Fq 'local function coordinate_roll(x, z, salt)' /tmp/nexora-mapgen.lua
           grep -Fq 'local SEA_LEVEL = 12' /tmp/nexora-mapgen.lua
           grep -Fq 'local coast_edge = 78' /tmp/nexora-mapgen.lua
