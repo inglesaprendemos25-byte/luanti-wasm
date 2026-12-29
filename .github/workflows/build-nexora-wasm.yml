@@ -241,7 +241,7 @@ jobs:
           fi
           grep -Fq 'local function safe_content_id(name, fallback)' /tmp/nexora-mapgen.lua
           grep -Fq 'local function find_safe_surface_spawn' /tmp/nexora-inventory.lua
-          grep -Fq 'nexora_safe_spawn_v10' /tmp/nexora-inventory.lua
+          grep -Fq 'SAFE_SPAWN_VERSION = 11' /tmp/nexora-inventory.lua
           grep -Fq 'nexora_hud_heart_full_gloss.png' /tmp/nexora-hud.lua
           grep -Fq 'nexora_hud_oxygen_full_gloss.png' /tmp/nexora-hud.lua
           grep -Fq 'nexora_hud_temperature_gradient.png' /tmp/nexora-hud.lua
