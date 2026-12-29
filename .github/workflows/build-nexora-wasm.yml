@@ -170,6 +170,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          trap 'status=$?; printf "::error::Verificación del paquete falló en línea %s: %s (código %s)\\n" "$LINENO" "$BASH_COMMAND" "$status" >&2; exit "$status"' ERR
           test -s wasmgame/site/index.html
           test -s wasmgame/site/engine/luanti.js
           test -s wasmgame/site/engine/luanti.wasm
