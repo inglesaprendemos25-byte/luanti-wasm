@@ -301,7 +301,7 @@ minetest.register_node(water_flowing, {
 	liquid_viscosity = 1,
 	liquid_range = 8,
 	liquid_move_physics = true,
-	post_effect_color = {a = 85, r = 35, g = 115, b = 190},
+	post_effect_color = {a = 48, r = 55, g = 145, b = 205},
 	groups = {water = 3, liquid = 3, not_in_creative_inventory = 1},
 	on_rightclick = water_rightclick,
 })
@@ -328,7 +328,7 @@ minetest.register_node(water_source, {
 	liquid_range = 8,
 	liquid_renewable = true,
 	liquid_move_physics = true,
-	post_effect_color = {a = 85, r = 35, g = 115, b = 190},
+	post_effect_color = {a = 48, r = 55, g = 145, b = 205},
 	groups = {water = 3, liquid = 3},
 	on_rightclick = water_rightclick,
 })
